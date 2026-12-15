@@ -86,16 +86,24 @@ Device-тесты (свёрнутое приложение, выключенны
 **Проверка:** `assembleDebug` ✅, `testDebugUnitTest` ✅ (34/34), `lintDebug` ✅ (0 ошибок).
 Миграционные тесты и проверка восстановления после force-stop — device-тест (`docs/TEST_PLAN.md`).
 
-## Этап 6. Расписание
+## Этап 6. Расписание ✅
 
-1. CRUD расписаний (ONCE/DAILY/WEEKDAYS), daysMask, качество/длительность/сегмент/камера.
-2. `AlarmScheduler`: `RTC_WAKEUP`, точные/неточные будильники, requestCode по id, перерегистрация.
-3. `ScheduleAlarmReceiver`: проверка готовности, сценарии автозапуска/уведомления (ARCHITECTURE.md §7.2).
-4. `BootCompletedReceiver`, `TimeChangeReceiver`, `ExactAlarmPermissionReceiver`, `PackageReplacedReceiver`.
-5. Политика пересечений (один сеанс, пропуск с журналом).
-6. Уведомления «готовится запись» / «пропущено»; ближайшее событие на дашборде.
+1. [x] CRUD расписаний (ONCE/DAILY/WEEKDAYS), daysMask, качество/длительность/сегмент/камера/звук.
+2. [x] `AlarmScheduler`: `RTC_WAKEUP`, `setExactAndAllowWhileIdle` при наличии разрешения,
+   иначе `setAndAllowWhileIdle`; requestCode по id; перерегистрация после срабатывания.
+3. [x] `ScheduleAlarmReceiver`: пропуск при активной записи (уведомление), проверка разрешений,
+   попытка автозапуска; при отказе системы — уведомление «нажмите, чтобы начать» (Android 14+).
+4. [x] `BootCompletedReceiver`, `TimeChangeReceiver`, `PackageReplacedReceiver`, `ExactAlarmPermissionReceiver`
+   → перерегистрация будильников (без запуска камеры из BOOT_COMPLETED).
+5. [x] Политика пересечений: один сеанс, пропуск с уведомлением.
+6. [x] Уведомления «готово к записи» / «пропущено» / «нужны разрешения»; ближайшее событие на дашборде.
+7. [x] UI: список расписаний (вкл/выкл, удаление с подтверждением), редактор (тип, дата/время, дни,
+   длительность, качество, камера, звук).
+8. [x] Запись по расписанию использует параметры расписания (quality/lens/segment/duration/audio).
+9. [x] Unit-тесты `ScheduleCalculator` (8): ONCE/DAILY/WEEKDAYS, границы суток, пустая маска, disabled.
 
-**Проверка:** сборка + unit-тесты планировщика с фейковыми часами + ручная проверка после перезагрузки.
+**Проверка:** `assembleDebug` ✅, `testDebugUnitTest` ✅ (42/42), `lintDebug` ✅ (0 ошибок).
+Device-тесты (срабатывание будильника, перезагрузка, Android 14+ сценарий уведомления) — `docs/TEST_PLAN.md`.
 
 ## Этап 7. Энергосбережение и диагностика
 

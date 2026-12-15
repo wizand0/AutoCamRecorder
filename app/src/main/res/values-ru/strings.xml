@@ -8,6 +8,43 @@
     <string name="notification_recording_text">Записано: %1$s · фрагмент %2$d</string>
     <string name="notification_preparing_title">Подготовка записи…</string>
     <string name="notification_stop">Стоп</string>
+    <string name="notification_channel_schedule">Расписание записи</string>
+    <string name="notification_schedule_ready_title">Запись по расписанию готова</string>
+    <string name="notification_schedule_ready_text">%1$s — нажмите, чтобы начать запись</string>
+    <string name="notification_start_now">Начать сейчас</string>
+    <string name="notification_schedule_skipped_title">Запись пропущена</string>
+    <string name="notification_schedule_skipped_text">%1$s пропущено: уже идёт другая запись</string>
+    <string name="notification_schedule_permissions_title">Нужны разрешения</string>
+    <string name="notification_schedule_permissions_text">%1$s не может стартовать: выдайте разрешения камеры/микрофона</string>
+
+    <!-- Schedule UI -->
+    <string name="schedule_add">Добавить расписание</string>
+    <string name="schedule_edit_title">Редактирование расписания</string>
+    <string name="schedule_new_title">Новое расписание</string>
+    <string name="schedule_name_label">Название</string>
+    <string name="schedule_type_label">Повтор</string>
+    <string name="schedule_type_once">Однократно</string>
+    <string name="schedule_type_daily">Ежедневно</string>
+    <string name="schedule_type_weekdays">По дням недели</string>
+    <string name="schedule_time_label">Время начала</string>
+    <string name="schedule_date_label">Дата</string>
+    <string name="schedule_days_label">Дни недели</string>
+    <string name="schedule_duration_label">Длительность</string>
+    <string name="schedule_enabled_label">Включено</string>
+    <string name="schedule_save">Сохранить</string>
+    <string name="schedule_delete">Удалить</string>
+    <string name="schedule_next_run">Следующий: %1$s</string>
+    <string name="schedule_no_next">Не запланировано</string>
+    <string name="schedule_delete_confirm">Удалить это расписание?</string>
+    <string name="day_mon">Пн</string>
+    <string name="day_tue">Вт</string>
+    <string name="day_wed">Ср</string>
+    <string name="day_thu">Чт</string>
+    <string name="day_fri">Пт</string>
+    <string name="day_sat">Сб</string>
+    <string name="day_sun">Вс</string>
+    <string name="cancel">Отмена</string>
+    <string name="ok">ОК</string>
 
     <!-- Dashboard -->
     <string name="status_idle">Готов к записи</string>

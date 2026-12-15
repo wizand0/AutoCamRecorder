@@ -35,7 +35,12 @@ class DashboardViewModel @Inject constructor(
     private val recordingStorage: RecordingStorage,
     private val clock: ElapsedClock,
     settingsRepository: SettingsRepository,
+    scheduleManager: ru.wizand.autocamrecorder.service.schedule.ScheduleManager,
 ) : ViewModel() {
+
+    val nextEvent: StateFlow<ru.wizand.autocamrecorder.domain.model.RecordingSchedule?> =
+        scheduleManager.observeNextEvent()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val ticker = flow {
         while (true) {

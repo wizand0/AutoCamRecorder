@@ -52,6 +52,7 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val nextEvent by viewModel.nextEvent.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
@@ -104,10 +105,26 @@ fun DashboardScreen(
             }
 
             SectionCard(title = stringResource(R.string.next_event_title)) {
-                Text(
-                    text = stringResource(R.string.next_event_none),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (nextEvent == null) {
+                    Text(
+                        text = stringResource(R.string.next_event_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    val event = nextEvent!!
+                    Text(event.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = event.nextRunAt?.let { Formatters.dateTime(it) } ?: "",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.schedule_duration_label) + ": " +
+                            if (event.isUnlimitedDuration) stringResource(R.string.duration_unlimited)
+                            else "${event.durationMinutes} min",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             OutlinedButton(onClick = onOpenEco, modifier = Modifier.fillMaxWidth()) {

@@ -54,6 +54,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
     @Inject lateinit var mediaProbe: MediaProbe
     @Inject lateinit var repository: RecordingRepository
     @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var scheduleRepository: ru.wizand.autocamrecorder.domain.repository.ScheduleRepository
     @Inject lateinit var permissionChecker: PermissionChecker
     @Inject lateinit var notificationFactory: RecordingNotificationFactory
     @Inject lateinit var segmentController: SegmentController
@@ -133,7 +134,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> startSession()
+            ACTION_START -> startSession(intent.getStringExtra(EXTRA_SCHEDULE_ID))
             ACTION_STOP -> stopSession()
         }
         return START_NOT_STICKY
@@ -153,13 +154,29 @@ class RecordingService : android.app.Service(), LifecycleOwner {
         super.onDestroy()
     }
 
-    private fun startSession() {
+    private fun startSession(scheduleId: String? = null) {
         if (isRecording) {
             Timber.w("Start ignored: session already active")
             return
         }
         scope.launch {
-            val settings = settingsRepository.settings.first()
+            val baseSettings = settingsRepository.settings.first()
+            val settings = if (scheduleId != null) {
+                val schedule = scheduleRepository.getById(scheduleId)
+                if (schedule != null) {
+                    baseSettings.copy(
+                        quality = schedule.quality,
+                        lens = schedule.lens,
+                        maxDurationMinutes = schedule.durationMinutes,
+                        segmentMinutes = schedule.segmentMinutes,
+                        audioEnabled = schedule.audioEnabled,
+                    )
+                } else {
+                    baseSettings
+                }
+            } else {
+                baseSettings
+            }
 
             if (!permissionChecker.isCameraGranted()) {
                 stateBus.update(RecordingState.NoPermissions(listOf(android.Manifest.permission.CAMERA)))
@@ -462,6 +479,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
     companion object {
         const val ACTION_START = "ru.wizand.autocamrecorder.action.START_RECORDING"
         const val ACTION_STOP = "ru.wizand.autocamrecorder.action.STOP_RECORDING"
+        const val EXTRA_SCHEDULE_ID = "scheduleId"
         private const val WAKE_LOCK_TAG = "autocam:recording"
         private const val NOTIFICATION_THROTTLE_MS = 2_000L
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60_000L

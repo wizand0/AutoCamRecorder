@@ -11,6 +11,7 @@ import ru.wizand.autocamrecorder.presentation.screens.dashboard.DashboardScreen
 import ru.wizand.autocamrecorder.presentation.screens.permissions.PermissionsScreen
 import ru.wizand.autocamrecorder.presentation.screens.recordings.RecordingsScreen
 import ru.wizand.autocamrecorder.presentation.screens.recordings.SessionDetailScreen
+import ru.wizand.autocamrecorder.presentation.screens.schedule.ScheduleEditScreen
 import ru.wizand.autocamrecorder.presentation.screens.schedule.ScheduleScreen
 import ru.wizand.autocamrecorder.presentation.screens.settings.EcoScreen
 import ru.wizand.autocamrecorder.presentation.screens.settings.SettingsScreen
@@ -28,7 +29,26 @@ fun AutoCamNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
         composable(Destinations.SCHEDULE) {
-            ScheduleScreen(onBack = { navController.popBackStack() })
+            ScheduleScreen(
+                onBack = { navController.popBackStack() },
+                onAdd = { navController.navigate(Destinations.scheduleEdit()) },
+                onEdit = { navController.navigate(Destinations.scheduleEdit(it)) },
+            )
+        }
+        composable(
+            route = Destinations.SCHEDULE_EDIT,
+            arguments = listOf(
+                navArgument("scheduleId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) {
+            ScheduleEditScreen(
+                onBack = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
+            )
         }
         composable(Destinations.RECORDINGS) {
             RecordingsScreen(

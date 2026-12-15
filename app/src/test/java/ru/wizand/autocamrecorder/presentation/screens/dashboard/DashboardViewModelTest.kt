@@ -50,7 +50,9 @@ class DashboardViewModelTest {
 
     private fun viewModel(state: MutableStateFlow<RecordingState>): DashboardViewModel {
         every { controller.state } returns state
-        return DashboardViewModel(controller, storage, clock, settingsRepository)
+        val scheduleManager = io.mockk.mockk<ru.wizand.autocamrecorder.service.schedule.ScheduleManager>(relaxed = true)
+        io.mockk.every { scheduleManager.observeNextEvent() } returns kotlinx.coroutines.flow.MutableStateFlow(null)
+        return DashboardViewModel(controller, storage, clock, settingsRepository, scheduleManager)
     }
 
     @Test
