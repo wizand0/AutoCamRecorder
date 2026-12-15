@@ -1,0 +1,111 @@
+<resources>
+    <string name="app_name">AutoCam Recorder</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_recording">Видеозапись</string>
+    <string name="notification_channel_recording_desc">Постоянное уведомление во время записи</string>
+    <string name="notification_recording_title">Идёт видеозапись</string>
+    <string name="notification_recording_text">Записано: %1$s</string>
+    <string name="notification_preparing_title">Подготовка записи…</string>
+    <string name="notification_stop">Стоп</string>
+
+    <!-- Dashboard -->
+    <string name="status_idle">Готов к записи</string>
+    <string name="detail_duration">Время записи</string>
+    <string name="detail_segments">Фрагменты</string>
+    <string name="detail_size">Размер</string>
+    <string name="detail_quality">Качество</string>
+    <string name="detail_camera">Камера</string>
+    <string name="detail_free_space">Свободно места</string>
+    <string name="status_recording">Идёт запись</string>
+    <string name="status_waiting">Ожидание расписания</string>
+    <string name="status_error">Ошибка</string>
+    <string name="status_no_permissions">Нет необходимых разрешений</string>
+    <string name="start_recording">НАЧАТЬ ЗАПИСЬ</string>
+    <string name="stop_recording">ОСТАНОВИТЬ ЗАПИСЬ</string>
+    <string name="next_event_title">Ближайшее запланированное событие</string>
+    <string name="next_event_none">Нет запланированных событий</string>
+    <string name="standby_button">Режим ожидания</string>
+    <string name="standby_hint">Держит приложение открытым с включённым экраном, чтобы запись по расписанию могла стартовать автоматически.</string>
+
+    <!-- Navigation -->
+    <string name="nav_schedule">Расписание</string>
+    <string name="nav_recordings">Записи</string>
+    <string name="nav_settings">Настройки</string>
+    <string name="nav_permissions">Разрешения</string>
+    <string name="back">Назад</string>
+
+    <!-- Schedule -->
+    <string name="schedule_title">Расписание</string>
+    <string name="schedule_empty_title">Расписаний пока нет</string>
+    <string name="schedule_empty_subtitle">Управление расписаниями появится на этапе 6.</string>
+
+    <!-- Recordings -->
+    <string name="recordings_title">Записи</string>
+    <string name="recordings_empty_title">Записей пока нет</string>
+    <string name="recordings_empty_subtitle">Здесь появятся сохранённые видео.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="section_video">Видео</string>
+    <string name="section_recording">Запись</string>
+    <string name="section_screen">Экран</string>
+    <string name="section_storage">Хранилище</string>
+    <string name="section_theme">Тема</string>
+    <string name="quality_label">Качество</string>
+    <string name="quality_480">480p</string>
+    <string name="quality_720">720p</string>
+    <string name="quality_1080">1080p</string>
+    <string name="camera_label">Камера</string>
+    <string name="camera_back">Задняя</string>
+    <string name="camera_front">Передняя</string>
+    <string name="audio_label">Записывать звук</string>
+    <string name="duration_label">Максимальная длительность</string>
+    <string name="duration_10">10 мин</string>
+    <string name="duration_20">20 мин</string>
+    <string name="duration_60">60 мин</string>
+    <string name="duration_120">120 мин</string>
+    <string name="duration_unlimited">Без ограничения</string>
+    <string name="segment_label">Длина фрагмента</string>
+    <string name="segment_5">5 мин</string>
+    <string name="segment_10">10 мин</string>
+    <string name="segment_15">15 мин</string>
+    <string name="keep_screen_on_label">Не выключать экран во время записи</string>
+    <string name="min_free_space_label">Минимальный остаток места: %1$d МБ</string>
+    <string name="storage_folder_label">Папка сохранения</string>
+    <string name="storage_not_selected">Не выбрана — выбор папки появится на этапе 5</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+
+    <!-- Permissions -->
+    <string name="permissions_title">Разрешения</string>
+    <string name="perm_camera_title">Камера</string>
+    <string name="perm_camera_desc">Необходима для записи видео.</string>
+    <string name="perm_audio_title">Микрофон</string>
+    <string name="perm_audio_desc">Нужен только при включённой записи звука.</string>
+    <string name="perm_notifications_title">Уведомления</string>
+    <string name="perm_notifications_desc">Нужны для уведомления о записи и оповещений расписания.</string>
+    <string name="perm_exact_alarm_title">Будильники и напоминания</string>
+    <string name="perm_exact_alarm_desc">Позволяет начинать запись точно в запланированное время.</string>
+    <string name="perm_battery_title">Оптимизация батареи</string>
+    <string name="perm_battery_desc">Отключение оптимизации помогает фоновой записи работать дольше.</string>
+    <string name="perm_storage_title">Доступ к папке сохранения</string>
+    <string name="perm_storage_desc">Доступ к папке, куда сохраняются видео.</string>
+    <string name="perm_boot_title">Запуск после перезагрузки</string>
+    <string name="perm_boot_desc">Восстанавливает расписания после перезапуска устройства.</string>
+    <string name="perm_status_granted">Выдано</string>
+    <string name="perm_status_denied">Не выдано</string>
+    <string name="perm_status_not_required">Не требуется</string>
+    <string name="perm_request">Разрешить</string>
+    <string name="perm_open_settings">Открыть настройки</string>
+    <string name="readiness_title">Готовность к автоматической записи</string>
+    <string name="readiness_ready">Готово</string>
+    <string name="readiness_not_ready">Требуются действия</string>
+
+    <!-- Eco / standby -->
+    <string name="eco_standby_title">Режим ожидания</string>
+    <string name="eco_keep_screen">Экран удерживается включённым</string>
+    <string name="eco_exit_hint">Двойное касание — выход</string>
+    <string name="eco_exit_confirm">Коснитесь дважды ещё раз для выхода</string>
+</resources>
