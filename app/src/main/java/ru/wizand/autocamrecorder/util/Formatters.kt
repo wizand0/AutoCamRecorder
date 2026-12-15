@@ -1,8 +1,14 @@
 package ru.wizand.autocamrecorder.util
 
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 object Formatters {
+    private val dateTimeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+
+    fun dateTime(epochMs: Long): String = dateTimeFormat.format(Date(epochMs))
+
     fun duration(ms: Long): String {
         val totalSeconds = (ms / 1000).coerceAtLeast(0)
         val hours = totalSeconds / 3600

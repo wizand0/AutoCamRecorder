@@ -5,7 +5,7 @@
     <string name="notification_channel_recording">Video recording</string>
     <string name="notification_channel_recording_desc">Persistent notification shown while recording</string>
     <string name="notification_recording_title">Recording video</string>
-    <string name="notification_recording_text">Recorded: %1$s</string>
+    <string name="notification_recording_text">Recorded: %1$s · segment %2$d</string>
     <string name="notification_preparing_title">Preparing recording…</string>
     <string name="notification_stop">Stop</string>
 
@@ -73,7 +73,16 @@
     <string name="keep_screen_on_label">Keep screen on while recording</string>
     <string name="min_free_space_label">Minimum free space: %1$d MB</string>
     <string name="storage_folder_label">Save folder</string>
-    <string name="storage_not_selected">Not selected — folder picker arrives at stage 5</string>
+    <string name="storage_default_folder">App internal folder (AutoCam)</string>
+    <string name="storage_access_ok">Access OK</string>
+    <string name="storage_access_lost">Access lost — choose the folder again</string>
+    <string name="storage_choose">Choose folder</string>
+    <string name="storage_check">Check access</string>
+    <string name="storage_reset">Use default folder</string>
+    <string name="recordings_session_title">Session %1$s</string>
+    <string name="recordings_session_status">Status: %1$s</string>
+    <string name="recordings_session_segments">Segments: %1$d · Size: %2$s</string>
+    <string name="recordings_file_item">#%1$d · %2$s · %3$s</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

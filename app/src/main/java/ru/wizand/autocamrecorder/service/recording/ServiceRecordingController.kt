@@ -1,7 +1,6 @@
 package ru.wizand.autocamrecorder.service.recording
 
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -15,6 +14,7 @@ import timber.log.Timber
 class ServiceRecordingController @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val stateBus: RecordingStateBus,
+    private val intentFactory: RecordingServiceIntentFactory,
 ) : RecordingController {
 
     override val state: StateFlow<RecordingState> = stateBus.state
@@ -24,28 +24,22 @@ class ServiceRecordingController @Inject constructor(
             Timber.w("Start ignored: recording already active")
             return Result.failure(IllegalStateException("Recording already active"))
         }
-        return runCatching {
-            val intent = Intent(context, RecordingService::class.java)
-                .setAction(RecordingService.ACTION_START)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
-            Unit
-        }.onFailure { Timber.e(it, "Failed to start recording service") }
+        return runCatching { dispatch(RecordingService.ACTION_START) }
+            .onFailure { Timber.e(it, "Failed to start recording service") }
     }
 
     override suspend fun stop() {
         if (stateBus.state.value !is RecordingState.Recording) return
-        runCatching {
-            val intent = Intent(context, RecordingService::class.java)
-                .setAction(RecordingService.ACTION_STOP)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
-        }.onFailure { Timber.e(it, "Failed to stop recording service") }
+        runCatching { dispatch(RecordingService.ACTION_STOP) }
+            .onFailure { Timber.e(it, "Failed to stop recording service") }
+    }
+
+    private fun dispatch(action: String) {
+        val intent = intentFactory.create(action)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(intent)
+        } else {
+            context.startService(intent)
+        }
     }
 }

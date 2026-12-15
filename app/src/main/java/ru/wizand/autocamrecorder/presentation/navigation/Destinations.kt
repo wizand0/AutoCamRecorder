@@ -7,4 +7,7 @@ object Destinations {
     const val SETTINGS = "settings"
     const val PERMISSIONS = "permissions"
     const val ECO = "eco"
+    const val SESSION_DETAIL = "session/{sessionId}"
+
+    fun sessionDetail(sessionId: String): String = "session/$sessionId"
 }

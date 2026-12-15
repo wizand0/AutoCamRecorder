@@ -35,12 +35,18 @@ class RecordingNotificationFactory @Inject constructor(
         }
     }
 
-    fun buildRecording(startedAtWallMs: Long, sizeBytes: Long): Notification {
+    fun buildRecording(startedAtWallMs: Long, sizeBytes: Long, segmentIndex: Int): Notification {
         ensureChannel()
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(context.getString(R.string.notification_recording_title))
-            .setContentText(context.getString(R.string.notification_recording_text, Formatters.bytes(sizeBytes)))
+            .setContentText(
+                context.getString(
+                    R.string.notification_recording_text,
+                    Formatters.bytes(sizeBytes),
+                    segmentIndex,
+                ),
+            )
             .setWhen(startedAtWallMs)
             .setUsesChronometer(true)
             .setOngoing(true)

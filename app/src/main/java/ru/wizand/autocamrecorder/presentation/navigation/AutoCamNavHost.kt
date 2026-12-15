@@ -2,12 +2,15 @@ package ru.wizand.autocamrecorder.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import ru.wizand.autocamrecorder.presentation.screens.dashboard.DashboardScreen
 import ru.wizand.autocamrecorder.presentation.screens.permissions.PermissionsScreen
 import ru.wizand.autocamrecorder.presentation.screens.recordings.RecordingsScreen
+import ru.wizand.autocamrecorder.presentation.screens.recordings.SessionDetailScreen
 import ru.wizand.autocamrecorder.presentation.screens.schedule.ScheduleScreen
 import ru.wizand.autocamrecorder.presentation.screens.settings.EcoScreen
 import ru.wizand.autocamrecorder.presentation.screens.settings.SettingsScreen
@@ -28,7 +31,16 @@ fun AutoCamNavHost(navController: NavHostController = rememberNavController()) {
             ScheduleScreen(onBack = { navController.popBackStack() })
         }
         composable(Destinations.RECORDINGS) {
-            RecordingsScreen(onBack = { navController.popBackStack() })
+            RecordingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenSession = { navController.navigate(Destinations.sessionDetail(it)) },
+            )
+        }
+        composable(
+            route = Destinations.SESSION_DETAIL,
+            arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
+        ) {
+            SessionDetailScreen(onBack = { navController.popBackStack() })
         }
         composable(Destinations.SETTINGS) {
             SettingsScreen(onBack = { navController.popBackStack() })

@@ -33,40 +33,58 @@
 
 **Проверка:** `assembleDebug` ✅, `testDebugUnitTest` ✅ (7/7), `lintDebug` ✅ (0 ошибок).
 
-## Этап 3. Камера и запись (приоритетный)
+## Этап 3. Камера и запись ✅
 
 **Цель:** реальная запись видео в FGS, ручной старт/стоп, работа в фоне и при выключенном экране.
 
-Задачи:
-1. `RecordingManager` + `CameraXRecordingManager`: список камер, разрешения, quality resolve (480/720/1080 + 30 FPS fallback), звук.
-2. `RecordingService`: FGS `camera` [+`microphone`], LifecycleRegistry, уведомление со статусом/таймером/кнопкой Stop, `START_NOT_STICKY`.
-3. `StartRecordingUseCase` / `StopRecordingUseCase` / `ObserveRecordingStateUseCase`: идемпотентность (вторая запись не запускается).
-4. Preflight: CAMERA/RECORD_AUDIO/POST_NOTIFICATIONS, папка, место, камера не занята.
-5. Публикация состояния в UI; дашборд показывает таймер, фрагменты, размер, качество, камеру, место.
-6. `WakeLockGuard` (opportunistic, без удержания при остановке).
-7. Инструментальные проверки на устройстве: свёрнутое приложение, выключенный экран.
+1. [x] `RecordingManager` + `CameraXRecordingManager`: список камер, resolve качества (480/720/1080 + fallback), звук.
+2. [x] `RecordingService`: FGS `camera` [+`microphone`], LifecycleRegistry, уведомление со статусом/таймером/кнопкой Stop, `START_NOT_STICKY`, wake lock с продлением каждые 5 мин.
+3. [x] `StartRecordingUseCase` / `StopRecordingUseCase` / `ObserveRecordingStateUseCase`: идемпотентность (вторая запись не запускается).
+4. [x] Preflight: CAMERA/RECORD_AUDIO, папка, место; FGS-тип проверяется системой при старте.
+5. [x] Публикация состояния в UI (RecordingStateBus); дашборд: таймер, фрагменты, размер, качество, камера, свободное место.
+6. [x] Unit-тесты: FileNaming (2), Formatters (5), ServiceRecordingController (5), DashboardViewModel (3).
 
-**Проверка:** сборка + тесты + ручной чек-лист на реальном устройстве (Android 12–16).
+**Ограничения текущей реализации (переходят в этап 4):**
+- один непрерывный файл за сессию; ротация фрагментов ещё не подключена;
+- файл пишется в `getExternalFilesDir(Movies)/AutoCam` (SAF-папка — этап 5);
+- Room-история — этап 5.
 
-## Этап 4. Разделение файлов
+**Проверка:** `assembleDebug` ✅, `testDebugUnitTest` ✅ (18/18), `lintDebug` ✅ (0 ошибок).
+Device-тесты (свёрнутое приложение, выключенный экран) — после этапа 4.
 
-1. `SegmentController`: 5/10/15 минут, нумерация, имя `AutoCam_yyyy-MM-dd_HH-mm_segNNN.mp4`.
-2. Ожидание `Finalize`, проверка целостности, запись файла в хранилище.
-3. Лимит сессии 10/20/60/120 мин / без ограничения.
-4. Ошибки: сохранение предыдущих файлов, не более одного повтора сегмента, журнал.
-5. Unit-тесты `SegmentController` и `FileNaming`; инструментальная проверка 5-минутного сегмента (ускоренный тест — override длительности в test build).
+## Этап 4. Разделение файлов ✅
 
-**Проверка:** сборка + тесты + просмотр получившихся MP4 на устройстве.
+1. [x] `SegmentController`: план 5/10/15 мин, ожидаемое число фрагментов, ротация, лимит сессии.
+2. [x] Ротация в `RecordingService`: `stop()` → `Finalize` → `MediaProbe` → следующий файл
+   (`AutoCam_yyyy-MM-dd_HH-mm_segNNN.mp4`), камера не перебиндивается.
+3. [x] Лимит сессии 10/20/60/120 мин / без ограничения — корректная остановка последнего файла.
+4. [x] `MediaProbe`: проверка длительности/разрешения/размера; битый сегмент не рушит сессию молча.
+5. [x] Счётчик завершённых фрагментов и суммарный размер в UI; номер фрагмента в уведомлении.
+6. [x] Unit-тесты: `SegmentController` (9), `MediaProbe` (4).
 
-## Этап 5. Хранение данных
+**Задокументированное ограничение:** между фрагментами есть разрыв (остановка кодировщика +
+повторный `prepareRecording`), ориентировочно 0.3–1.5 с. Полностью бесшовная ротация на CameraX
+невозможна; см. ARCHITECTURE.md §5.2. При ошибке сегмента сессия завершается без цикла перезапусков,
+ранее сохранённые файлы остаются нетронутыми.
 
-1. Room: 4 entity, DAO, `AppDatabase` v1 + `schemas/`, миграции зафиксированы.
-2. `RecordingRepository`: Flow истории и состояния, сверка Room ↔ файлы.
-3. SAF: выбор папки, persistable URI, кнопка «Проверить доступ», потеря доступа → ошибка.
-4. `MediaProbe`: длительность/разрешение/размер; `ReconcileRecordingsUseCase` на старте.
-5. WorkManager: `DbFileReconcileWorker`, `ThumbnailWarmupWorker` (только обслуживание).
+**Проверка:** `assembleDebug` ✅, `testDebugUnitTest` ✅ (31/31), `lintDebug` ✅ (0 ошибок).
+Проверка реальных MP4 и разрыва — device-тест (чек-лист `docs/TEST_PLAN.md`).
 
-**Проверка:** сборка + миграционные тесты + ручная проверка восстановления после force-stop.
+## Этап 5. Хранение данных ✅
+
+1. [x] Room: 4 entity (Session/File/Schedule/ErrorLog), DAO, `AppDatabase` v1, экспорт схемы `app/schemas/…/1.json`.
+2. [x] `RoomRecordingRepository`: Flow истории сессий/файлов, CRUD; интеграция в `RecordingService`
+   (сессия RUNNING → COMPLETED/FAILED, файл WRITING → OK/FAILED).
+3. [x] SAF: выбор папки (`OpenDocumentTree` + `takePersistableUriPermission`), отображение папки,
+   кнопки «Выбрать»/«Проверить доступ»/«По умолчанию»; запись в SAF FD с fallback на локальную папку.
+4. [x] `MediaProbe` по URI (file/content); `ReconcileRecordingsUseCase` при старте: RUNNING→INTERRUPTED,
+   WRITING→OK/FAILED, импорт осиротевших файлов.
+5. [x] WorkManager: `DbFileReconcileWorker` (периодически 6 ч) + reconcile при старте приложения.
+6. [x] UI: история записей (список сессий → детали с файлами), выбор папки в настройках.
+7. [x] Unit-тесты: Reconcile (3), обновлены Settings/Dashboard.
+
+**Проверка:** `assembleDebug` ✅, `testDebugUnitTest` ✅ (34/34), `lintDebug` ✅ (0 ошибок).
+Миграционные тесты и проверка восстановления после force-stop — device-тест (`docs/TEST_PLAN.md`).
 
 ## Этап 6. Расписание
 

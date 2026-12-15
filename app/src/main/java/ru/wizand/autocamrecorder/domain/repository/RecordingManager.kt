@@ -1,7 +1,6 @@
 package ru.wizand.autocamrecorder.domain.repository
 
 import androidx.lifecycle.LifecycleOwner
-import java.io.File
 import ru.wizand.autocamrecorder.domain.model.CameraLens
 import ru.wizand.autocamrecorder.domain.model.VideoQuality
 
@@ -13,7 +12,7 @@ interface RecordingManager {
         lens: CameraLens,
         quality: VideoQuality,
         audio: Boolean,
-        outputFile: File,
+        target: SegmentTarget,
         listener: RecordingListener,
     ): Result<Unit>
 
@@ -28,7 +27,8 @@ interface RecordingListener {
 }
 
 data class SegmentResult(
-    val file: File,
+    val uri: String,
+    val fileName: String,
     val durationMs: Long,
     val bytes: Long,
     val success: Boolean,

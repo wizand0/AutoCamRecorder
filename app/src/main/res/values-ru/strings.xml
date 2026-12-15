@@ -5,7 +5,7 @@
     <string name="notification_channel_recording">Видеозапись</string>
     <string name="notification_channel_recording_desc">Постоянное уведомление во время записи</string>
     <string name="notification_recording_title">Идёт видеозапись</string>
-    <string name="notification_recording_text">Записано: %1$s</string>
+    <string name="notification_recording_text">Записано: %1$s · фрагмент %2$d</string>
     <string name="notification_preparing_title">Подготовка записи…</string>
     <string name="notification_stop">Стоп</string>
 
@@ -73,7 +73,16 @@
     <string name="keep_screen_on_label">Не выключать экран во время записи</string>
     <string name="min_free_space_label">Минимальный остаток места: %1$d МБ</string>
     <string name="storage_folder_label">Папка сохранения</string>
-    <string name="storage_not_selected">Не выбрана — выбор папки появится на этапе 5</string>
+    <string name="storage_default_folder">Внутренняя папка приложения (AutoCam)</string>
+    <string name="storage_access_ok">Доступ есть</string>
+    <string name="storage_access_lost">Доступ потерян — выберите папку снова</string>
+    <string name="storage_choose">Выбрать папку</string>
+    <string name="storage_check">Проверить доступ</string>
+    <string name="storage_reset">Использовать папку по умолчанию</string>
+    <string name="recordings_session_title">Сессия %1$s</string>
+    <string name="recordings_session_status">Статус: %1$s</string>
+    <string name="recordings_session_segments">Фрагментов: %1$d · Размер: %2$s</string>
+    <string name="recordings_file_item">#%1$d · %2$s · %3$s</string>
     <string name="theme_system">Системная</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>

@@ -1,5 +1,8 @@
 package ru.wizand.autocamrecorder.presentation.screens.settings
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -21,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -112,12 +118,7 @@ fun SettingsScreen(
             }
 
             SectionCard(title = stringResource(R.string.section_storage)) {
-                Text(stringResource(R.string.storage_folder_label), style = MaterialTheme.typography.labelLarge)
-                Text(
-                    text = stringResource(R.string.storage_not_selected),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                StorageSection(viewModel)
             }
 
             SectionCard(title = stringResource(R.string.section_theme)) {
@@ -166,4 +167,42 @@ private fun SegmentChip(labelRes: Int, value: Int, selected: Int, onSelect: (Int
 @Composable
 private fun ThemeChip(labelRes: Int, value: ThemeMode, selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     FilterChip(selected = value == selected, onClick = { onSelect(value) }, label = { Text(stringResource(labelRes)) })
+}
+
+@Composable
+private fun StorageSection(viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    val folderInfo by viewModel.folderInfo.collectAsStateWithLifecycle()
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            viewModel.onFolderPicked(uri.toString())
+        }
+    }
+
+    Text(stringResource(R.string.storage_folder_label), style = MaterialTheme.typography.labelLarge)
+    Text(
+        text = folderInfo.displayName ?: stringResource(R.string.storage_default_folder),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (!folderInfo.isDefault) {
+        Text(
+            text = stringResource(
+                if (folderInfo.hasAccess) R.string.storage_access_ok else R.string.storage_access_lost,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (folderInfo.hasAccess) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { picker.launch(null) }) { Text(stringResource(R.string.storage_choose)) }
+        OutlinedButton(onClick = { viewModel.refreshFolder() }) { Text(stringResource(R.string.storage_check)) }
+    }
+    if (!folderInfo.isDefault) {
+        OutlinedButton(onClick = { viewModel.resetFolder() }) { Text(stringResource(R.string.storage_reset)) }
+    }
 }

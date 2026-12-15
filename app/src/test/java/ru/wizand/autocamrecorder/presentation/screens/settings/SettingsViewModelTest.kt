@@ -1,4 +1,4 @@
-package ru.wizand.autocamrecorder.presentation.screens.settings
+﻿package ru.wizand.autocamrecorder.presentation.screens.settings
 
 import io.mockk.coVerify
 import io.mockk.every
@@ -16,6 +16,7 @@ import org.junit.Test
 import ru.wizand.autocamrecorder.domain.model.CameraLens
 import ru.wizand.autocamrecorder.domain.model.RecordingSettings
 import ru.wizand.autocamrecorder.domain.model.VideoQuality
+import ru.wizand.autocamrecorder.domain.repository.RecordingStorage
 import ru.wizand.autocamrecorder.domain.repository.SettingsRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -24,6 +25,7 @@ class SettingsViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val settings = MutableStateFlow(RecordingSettings())
     private val repository = mockk<SettingsRepository>(relaxed = true)
+    private val storage = mockk<RecordingStorage>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -36,7 +38,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `quality change persists to repository`() = runTest(dispatcher) {
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = SettingsViewModel(repository, storage)
         viewModel.setQuality(VideoQuality.FHD_1080)
 
         coVerify {
@@ -46,7 +48,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `min free space is clamped`() = runTest(dispatcher) {
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = SettingsViewModel(repository, storage)
         viewModel.setMinFreeSpace(50_000)
 
         coVerify { repository.update(match { it.minFreeSpaceMb == 10_000 }) }
@@ -54,7 +56,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `camera lens change persists to repository`() = runTest(dispatcher) {
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = SettingsViewModel(repository, storage)
         viewModel.setLens(CameraLens.FRONT)
 
         coVerify { repository.update(match { it.lens == CameraLens.FRONT }) }

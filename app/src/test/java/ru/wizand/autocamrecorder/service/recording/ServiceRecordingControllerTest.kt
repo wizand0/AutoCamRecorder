@@ -1,12 +1,13 @@
 package ru.wizand.autocamrecorder.service.recording
 
 import android.content.Context
+import android.content.Intent
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.wizand.autocamrecorder.domain.model.CameraLens
@@ -18,7 +19,13 @@ class ServiceRecordingControllerTest {
 
     private val context = mockk<Context>(relaxed = true)
     private val bus = RecordingStateBus()
-    private val controller = ServiceRecordingController(context, bus)
+    private val intent = mockk<Intent>(relaxed = true)
+    private val intentFactory = mockk<RecordingServiceIntentFactory>()
+    private val controller = ServiceRecordingController(context, bus, intentFactory)
+
+    init {
+        every { intentFactory.create(any()) } returns intent
+    }
 
     @Test
     fun `start is rejected when already recording`() = runTest {
@@ -32,15 +39,24 @@ class ServiceRecordingControllerTest {
     }
 
     @Test
-    fun `start launches foreground service when idle`() = runTest {
+    fun `start dispatches service intent when idle`() = runTest {
         bus.update(RecordingState.Idle)
-        val intentSlot = slot<android.content.Intent>()
 
         val result = controller.start()
 
         assertTrue("start failed: ${result.exceptionOrNull()}", result.isSuccess)
-        verify(exactly = 1) { context.startService(capture(intentSlot)) }
-        assertTrue(intentSlot.captured.action == RecordingService.ACTION_START)
+        verify { intentFactory.create(RecordingService.ACTION_START) }
+        verify(exactly = 1) { context.startService(intent) }
+    }
+
+    @Test
+    fun `stop dispatches stop action when recording`() = runTest {
+        bus.update(RecordingState.Recording(0L, 1, 0, 0, VideoQuality.HD_720, CameraLens.BACK))
+
+        controller.stop()
+
+        verify { intentFactory.create(RecordingService.ACTION_STOP) }
+        verify(exactly = 1) { context.startService(intent) }
     }
 
     @Test
@@ -51,5 +67,16 @@ class ServiceRecordingControllerTest {
 
         verify(exactly = 0) { context.startService(any()) }
         verify(exactly = 0) { context.startForegroundService(any()) }
+    }
+
+    @Test
+    fun `start failure does not change state`() = runTest {
+        bus.update(RecordingState.Idle)
+        every { context.startService(any()) } throws IllegalStateException("blocked")
+
+        val result = controller.start()
+
+        assertTrue(result.isFailure)
+        assertFalse(bus.state.value is RecordingState.Recording)
     }
 }

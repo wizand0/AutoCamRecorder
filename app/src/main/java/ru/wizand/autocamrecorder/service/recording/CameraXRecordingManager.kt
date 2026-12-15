@@ -1,9 +1,12 @@
 package ru.wizand.autocamrecorder.service.recording
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.ParcelFileDescriptor
 import androidx.camera.core.CameraSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
+import androidx.camera.video.FileDescriptorOutputOptions
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
@@ -14,7 +17,6 @@ import androidx.camera.video.VideoRecordEvent
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -23,6 +25,7 @@ import ru.wizand.autocamrecorder.domain.model.VideoQuality
 import ru.wizand.autocamrecorder.domain.repository.RecordingListener
 import ru.wizand.autocamrecorder.domain.repository.RecordingManager
 import ru.wizand.autocamrecorder.domain.repository.SegmentResult
+import ru.wizand.autocamrecorder.domain.repository.SegmentTarget
 import timber.log.Timber
 
 @Singleton
@@ -32,6 +35,7 @@ class CameraXRecordingManager @Inject constructor(
 
     private var provider: ProcessCameraProvider? = null
     private var recording: Recording? = null
+    private var currentPfd: ParcelFileDescriptor? = null
 
     override suspend fun availableLenses(): Set<CameraLens> {
         val cameraProvider = cameraProvider()
@@ -65,7 +69,7 @@ class CameraXRecordingManager @Inject constructor(
         lens: CameraLens,
         quality: VideoQuality,
         audio: Boolean,
-        outputFile: File,
+        target: SegmentTarget,
         listener: RecordingListener,
     ): Result<Unit> = runCatching {
         val cameraProvider = cameraProvider()
@@ -81,9 +85,19 @@ class CameraXRecordingManager @Inject constructor(
         cameraProvider.unbindAll()
         cameraProvider.bindToLifecycle(lifecycleOwner, selectorFor(lens), videoCapture)
 
-        val outputOptions = FileOutputOptions.Builder(outputFile).build()
-        var pending = recorder.prepareRecording(context, outputOptions)
-        if (audio) pending = pending.withAudioEnabled()
+        var pending = when (val output = target.output) {
+            is SegmentTarget.Output.Local ->
+                recorder.prepareRecording(context, FileOutputOptions.Builder(output.file).build())
+            is SegmentTarget.Output.Descriptor -> {
+                currentPfd = output.pfd
+                recorder.prepareRecording(context, FileDescriptorOutputOptions.Builder(output.pfd).build())
+            }
+        }
+        if (audio) {
+            check(ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED) { "RECORD_AUDIO permission is not granted" }
+            pending = pending.withAudioEnabled()
+        }
 
         recording = pending.start(ContextCompat.getMainExecutor(context)) { event ->
             when (event) {
@@ -94,9 +108,11 @@ class CameraXRecordingManager @Inject constructor(
                 )
                 is VideoRecordEvent.Finalize -> {
                     val success = event.error == VideoRecordEvent.Finalize.ERROR_NONE
+                    closePfd()
                     listener.onFinalized(
                         SegmentResult(
-                            file = outputFile,
+                            uri = target.uri.toString(),
+                            fileName = target.name,
                             durationMs = event.recordingStats.recordedDurationNanos / 1_000_000,
                             bytes = event.recordingStats.numBytesRecorded,
                             success = success,
@@ -117,8 +133,14 @@ class CameraXRecordingManager @Inject constructor(
     override fun release() {
         runCatching { recording?.close() }
         runCatching { provider?.unbindAll() }
+        closePfd()
         recording = null
         provider = null
+    }
+
+    private fun closePfd() {
+        runCatching { currentPfd?.close() }
+        currentPfd = null
     }
 
     private suspend fun cameraProvider(): ProcessCameraProvider = suspendCancellableCoroutine { cont ->
