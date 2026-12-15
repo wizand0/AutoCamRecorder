@@ -3,7 +3,6 @@ package ru.wizand.autocamrecorder.presentation.screens.settings
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -35,27 +34,29 @@ private const val CONFIRM_RESET_MS = 3_000L
 private const val MIN_BRIGHTNESS = 0.01f
 
 @Composable
-fun EcoScreen(onExit: () -> Unit) {
+fun EcoScreen(
+    onExit: () -> Unit,
+    viewModel: EcoViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
+) {
     val activity = LocalContext.current.findActivity()
     var confirmExit by remember { mutableStateOf(false) }
     val enteredAt = remember { System.currentTimeMillis() }
     val currentOnExit by rememberUpdatedState(onExit)
 
+    DisposableEffect(Unit) {
+        viewModel.setEcoActive(true)
+        onDispose { viewModel.setEcoActive(false) }
+    }
+
     DisposableEffect(activity) {
         val window = activity?.window
         val previousBrightness = window?.attributes?.screenBrightness ?: -1f
         window?.apply {
-            attributes = attributes.apply {
-                screenBrightness = MIN_BRIGHTNESS
-                addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
+            attributes = attributes.apply { screenBrightness = MIN_BRIGHTNESS }
         }
         onDispose {
             window?.apply {
-                attributes = attributes.apply {
-                    screenBrightness = previousBrightness
-                    clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
+                attributes = attributes.apply { screenBrightness = previousBrightness }
             }
         }
     }

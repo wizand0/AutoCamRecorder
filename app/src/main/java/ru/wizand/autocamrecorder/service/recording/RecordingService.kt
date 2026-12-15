@@ -55,6 +55,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
     @Inject lateinit var repository: RecordingRepository
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var scheduleRepository: ru.wizand.autocamrecorder.domain.repository.ScheduleRepository
+    @Inject lateinit var errorLog: ru.wizand.autocamrecorder.domain.repository.ErrorLogRepository
     @Inject lateinit var permissionChecker: PermissionChecker
     @Inject lateinit var notificationFactory: RecordingNotificationFactory
     @Inject lateinit var segmentController: SegmentController
@@ -346,6 +347,9 @@ class RecordingService : android.app.Service(), LifecycleOwner {
             totalBytes += size
         } else {
             Timber.e("Segment %d lost: %s", segmentIndex, probe.reason ?: result.error)
+            runCatching {
+                errorLog.log("RecordingService", "SEGMENT_LOST", probe.reason ?: result.error ?: "unknown", sessionId = sessionId)
+            }
         }
 
         if (stopping) {
@@ -426,6 +430,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
 
     private suspend fun failSession(message: String) {
         Timber.e("Session failed: %s", message)
+        runCatching { errorLog.log("RecordingService", "SESSION_FAILED", message, sessionId = sessionId) }
         finishSession(success = false, message = message)
     }
 

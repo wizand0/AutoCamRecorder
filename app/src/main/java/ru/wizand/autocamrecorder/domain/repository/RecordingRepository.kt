@@ -21,4 +21,5 @@ interface RecordingRepository {
     suspend fun getAllFileNames(): Set<String>
 
     suspend fun deleteSession(sessionId: String)
+    suspend fun deleteFile(fileId: String)
 }

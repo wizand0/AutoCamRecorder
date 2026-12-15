@@ -8,7 +8,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ru.wizand.autocamrecorder.presentation.screens.dashboard.DashboardScreen
+import ru.wizand.autocamrecorder.presentation.screens.errors.ErrorLogScreen
 import ru.wizand.autocamrecorder.presentation.screens.permissions.PermissionsScreen
+import ru.wizand.autocamrecorder.presentation.screens.player.PlayerScreen
 import ru.wizand.autocamrecorder.presentation.screens.recordings.RecordingsScreen
 import ru.wizand.autocamrecorder.presentation.screens.recordings.SessionDetailScreen
 import ru.wizand.autocamrecorder.presentation.screens.schedule.ScheduleEditScreen
@@ -60,10 +62,33 @@ fun AutoCamNavHost(navController: NavHostController = rememberNavController()) {
             route = Destinations.SESSION_DETAIL,
             arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
         ) {
-            SessionDetailScreen(onBack = { navController.popBackStack() })
+            SessionDetailScreen(
+                onBack = { navController.popBackStack() },
+                onPlaySession = { navController.navigate(Destinations.player(it)) },
+                onPlayFile = { sessionId, fileId -> navController.navigate(Destinations.player(sessionId, fileId)) },
+            )
+        }
+        composable(
+            route = Destinations.PLAYER,
+            arguments = listOf(
+                navArgument("sessionId") { type = NavType.StringType },
+                navArgument("fileId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) {
+            PlayerScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Destinations.ERROR_LOG) {
+            ErrorLogScreen(onBack = { navController.popBackStack() })
         }
         composable(Destinations.SETTINGS) {
-            SettingsScreen(onBack = { navController.popBackStack() })
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenErrorLog = { navController.navigate(Destinations.ERROR_LOG) },
+            )
         }
         composable(Destinations.PERMISSIONS) {
             PermissionsScreen(onBack = { navController.popBackStack() })

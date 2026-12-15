@@ -45,6 +45,19 @@
     <string name="day_sun">Вс</string>
     <string name="cancel">Отмена</string>
     <string name="ok">ОК</string>
+    <string name="player_title">Воспроизведение</string>
+    <string name="play_session">Воспроизвести сессию</string>
+    <string name="action_play">Играть</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_open">Открыть</string>
+    <string name="action_rename">Переименовать</string>
+    <string name="action_delete">Удалить</string>
+    <string name="delete_file">Удалить файл</string>
+    <string name="delete_file_confirm">Удалить %1$s? Это действие необратимо.</string>
+    <string name="rename_file">Переименовать файл</string>
+    <string name="error_log_title">Журнал ошибок</string>
+    <string name="error_log_empty">Ошибок не зафиксировано</string>
+    <string name="error_log_open">Журнал ошибок</string>
 
     <!-- Dashboard -->
     <string name="status_idle">Готов к записи</string>
@@ -148,6 +161,15 @@
     <string name="readiness_title">Готовность к автоматической записи</string>
     <string name="readiness_ready">Готово</string>
     <string name="readiness_not_ready">Требуются действия</string>
+    <string name="oem_section_title">Батарея и автозапуск (%1$s)</string>
+    <string name="oem_xiaomi">Xiaomi/MIUI/HyperOS: Настройки → Приложения → AutoCam → Контроль активности → Нет ограничений; включите Автозапуск; закрепите приложение в недавних. Также включите «Не выключать экран при зарядке» в параметрах разработчика.</string>
+    <string name="oem_samsung">Samsung: Настройки → Приложения → AutoCam → Батарея → Без ограничений; отключите «Перевод неиспользуемых приложений в спящий режим»; разрешите фоновую активность.</string>
+    <string name="oem_huawei">Huawei/Honor (EMUI): Настройки → Батарея → Запуск приложений → AutoCam → управлять вручную (автозапуск, вторичный запуск, работа в фоне); отключите оптимизацию батареи.</string>
+    <string name="oem_oppo">Oppo/Realme/OnePlus (ColorOS/OxygenOS): Настройки → Батарея → Управление батареей приложений → AutoCam → разрешить фоновую активность; включите автозапуск; отключите оптимизацию режима ожидания.</string>
+    <string name="oem_vivo">Vivo/iQOO (FuntouchOS): Настройки → Батарея → Фоновое энергопотребление → разрешить AutoCam; включите автозапуск в i Manager.</string>
+    <string name="oem_generic">Отключите оптимизацию батареи для AutoCam и разрешите фоновую активность / автозапуск в настройках устройства. Ограничения производителя могут сохраняться.</string>
+    <string name="oem_note">Отключение оптимизации батареи не гарантирует работу в фоне: производители могут вводить собственные ограничения.</string>
+    <string name="oem_open_app_settings">Открыть настройки приложения</string>
 
     <!-- Eco / standby -->
     <string name="eco_standby_title">Режим ожидания</string>

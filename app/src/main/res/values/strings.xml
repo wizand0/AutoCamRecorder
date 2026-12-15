@@ -45,6 +45,19 @@
     <string name="day_sun">Sun</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
+    <string name="player_title">Playback</string>
+    <string name="play_session">Play session</string>
+    <string name="action_play">Play</string>
+    <string name="action_share">Share</string>
+    <string name="action_open">Open</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_delete">Delete</string>
+    <string name="delete_file">Delete file</string>
+    <string name="delete_file_confirm">Delete %1$s? This cannot be undone.</string>
+    <string name="rename_file">Rename file</string>
+    <string name="error_log_title">Error log</string>
+    <string name="error_log_empty">No errors recorded</string>
+    <string name="error_log_open">Error log</string>
 
     <!-- Dashboard -->
     <string name="status_idle">Ready to record</string>
@@ -148,6 +161,15 @@
     <string name="readiness_title">Readiness for automatic recording</string>
     <string name="readiness_ready">Ready</string>
     <string name="readiness_not_ready">Action needed</string>
+    <string name="oem_section_title">Battery &amp; autostart (%1$s)</string>
+    <string name="oem_xiaomi">Xiaomi/MIUI/HyperOS: Settings → Apps → AutoCam → Battery saver → No restrictions; enable Autostart; lock the app in Recents. Also enable Developer options → Stay awake while charging.</string>
+    <string name="oem_samsung">Samsung: Settings → Apps → AutoCam → Battery → Unrestricted; disable «Put unused apps to sleep»; allow background activity.</string>
+    <string name="oem_huawei">Huawei/Honor (EMUI): Settings → Battery → App launch → AutoCam → manage manually (auto-launch, secondary launch, run in background); disable battery optimization.</string>
+    <string name="oem_oppo">Oppo/Realme/OnePlus (ColorOS/OxygenOS): Settings → Battery → App battery management → AutoCam → allow background/foreground activity; enable auto-launch; disable sleep standby optimization.</string>
+    <string name="oem_vivo">Vivo/iQOO (FuntouchOS): Settings → Battery → Background power consumption → allow AutoCam; enable auto-start in i Manager.</string>
+    <string name="oem_generic">Disable battery optimization for AutoCam and allow background activity / autostart in your device settings. Manufacturer restrictions may still apply.</string>
+    <string name="oem_note">Disabling battery optimization does not guarantee background operation: manufacturers may impose their own limits.</string>
+    <string name="oem_open_app_settings">Open app settings</string>
 
     <!-- Eco / standby -->
     <string name="eco_standby_title">Standby mode</string>

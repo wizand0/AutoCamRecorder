@@ -57,6 +57,8 @@ class RoomRecordingRepository @Inject constructor(
 
     override suspend fun deleteSession(sessionId: String) = sessionDao.deleteById(sessionId)
 
+    override suspend fun deleteFile(fileId: String) = fileDao.deleteById(fileId)
+
     private fun RecordingSessionEntity.toDomain() = RecordingSession(
         id = id,
         startTime = startTime,

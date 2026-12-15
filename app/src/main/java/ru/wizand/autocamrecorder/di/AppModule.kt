@@ -50,6 +50,10 @@ abstract class AppModule {
 
     @Binds
     @Singleton
+    abstract fun bindErrorLogRepository(impl: ru.wizand.autocamrecorder.data.repository.RoomErrorLogRepository): ru.wizand.autocamrecorder.domain.repository.ErrorLogRepository
+
+    @Binds
+    @Singleton
     abstract fun bindElapsedClock(impl: SystemElapsedClock): ElapsedClock
 
     @Binds

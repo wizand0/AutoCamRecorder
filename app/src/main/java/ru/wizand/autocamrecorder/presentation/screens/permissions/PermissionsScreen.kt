@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import ru.wizand.autocamrecorder.R
 import ru.wizand.autocamrecorder.presentation.components.SectionCard
+import ru.wizand.autocamrecorder.util.OemGuidance
 import ru.wizand.autocamrecorder.util.PermissionChecker
 
 data class PermissionStatus(
@@ -84,6 +85,33 @@ fun PermissionsScreen(onBack: () -> Unit) {
 
             SectionCard(title = stringResource(R.string.permissions_title)) {
                 statuses.forEach { status -> PermissionRow(status) }
+            }
+
+            SectionCard(
+                title = stringResource(R.string.oem_section_title, OemGuidance.displayName()),
+            ) {
+                Text(
+                    text = stringResource(OemGuidance.guidanceResId()),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.oem_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val context = LocalContext.current
+                androidx.compose.material3.OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                "package:${context.packageName}".toUri(),
+                            ),
+                        )
+                    }
+                }) {
+                    Text(stringResource(R.string.oem_open_app_settings))
+                }
             }
         }
     }

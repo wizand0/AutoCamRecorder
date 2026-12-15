@@ -41,6 +41,7 @@ import ru.wizand.autocamrecorder.presentation.components.SectionCard
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenErrorLog: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -127,6 +128,10 @@ fun SettingsScreen(
                     ThemeChip(R.string.theme_light, ThemeMode.LIGHT, settings.themeMode, viewModel::setTheme)
                     ThemeChip(R.string.theme_dark, ThemeMode.DARK, settings.themeMode, viewModel::setTheme)
                 }
+            }
+
+            OutlinedButton(onClick = onOpenErrorLog, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.error_log_open))
             }
         }
     }
