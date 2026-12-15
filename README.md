@@ -114,5 +114,3 @@ APK: `app/build/outputs/apk/release/app-release.apk`.
 Между фрагментами есть технологический разрыв (~0.3–1.5 с): CameraX не позволяет менять файл
 без остановки кодировщика. Ранее записанные файлы при этом не теряются. Подробности —
 [ARCHITECTURE.md §5.2](ARCHITECTURE.md).
-#   A u t o C a m R e c o r d e r  
- 
