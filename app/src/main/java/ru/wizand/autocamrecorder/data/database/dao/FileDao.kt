@@ -16,11 +16,17 @@ interface FileDao {
     @Query("SELECT * FROM recording_files WHERE sessionId = :sessionId ORDER BY segmentIndex ASC")
     suspend fun getBySession(sessionId: String): List<RecordingFileEntity>
 
+    @Query("SELECT * FROM recording_files WHERE id = :id")
+    suspend fun getById(id: String): RecordingFileEntity?
+
     @Query("SELECT * FROM recording_files WHERE status = 'WRITING'")
     suspend fun getWriting(): List<RecordingFileEntity>
 
     @Query("SELECT fileName FROM recording_files")
     suspend fun getAllFileNames(): List<String>
+
+    @Query("SELECT uri FROM recording_files")
+    suspend fun getAllFileUris(): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: RecordingFileEntity)

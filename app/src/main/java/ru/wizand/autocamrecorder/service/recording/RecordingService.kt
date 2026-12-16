@@ -38,6 +38,7 @@ import ru.wizand.autocamrecorder.domain.repository.RecordingRepository
 import ru.wizand.autocamrecorder.domain.repository.RecordingStorage
 import ru.wizand.autocamrecorder.domain.repository.SegmentResult
 import ru.wizand.autocamrecorder.domain.repository.SettingsRepository
+import ru.wizand.autocamrecorder.domain.repository.SegmentTarget
 import ru.wizand.autocamrecorder.domain.usecase.SegmentController
 import ru.wizand.autocamrecorder.domain.usecase.SegmentDecision
 import ru.wizand.autocamrecorder.domain.usecase.SegmentPlan
@@ -85,6 +86,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
     private var sessionId: String? = null
     private var currentFileId: String? = null
     private var currentFileUri: String? = null
+    private var currentTarget: SegmentTarget? = null
     private lateinit var plan: SegmentPlan
 
     private val listener = object : RecordingListener {
@@ -189,6 +191,11 @@ class RecordingService : android.app.Service(), LifecycleOwner {
                 stopSelf()
                 return@launch
             }
+            if (!permissionChecker.isStorageGranted()) {
+                stateBus.update(RecordingState.NoPermissions(listOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)))
+                stopSelf()
+                return@launch
+            }
 
             val serviceType = if (settings.audioEnabled) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
@@ -290,10 +297,11 @@ class RecordingService : android.app.Service(), LifecycleOwner {
                 failSession("Cannot create file: ${it.message}")
                 return@launch
             }
+            currentTarget = target
             segmentStartedAtElapsed = SystemClock.elapsedRealtime()
             val fileId = UUID.randomUUID().toString()
             currentFileId = fileId
-            currentFileUri = target.uri.toString()
+            currentFileUri = if (target.output is SegmentTarget.Output.MediaStore) "" else target.uri.toString()
             runCatching {
                 repository.addFile(
                     RecordingFile(
@@ -316,6 +324,8 @@ class RecordingService : android.app.Service(), LifecycleOwner {
                 target = target,
                 listener = listener,
             ).onFailure {
+                storage.discardSegment(target)
+                currentTarget = null
                 failSession("Camera error: ${it.message}")
                 return@launch
             }
@@ -333,22 +343,39 @@ class RecordingService : android.app.Service(), LifecycleOwner {
 
     private suspend fun handleFinalized(result: SegmentResult) {
         segmentJob?.cancel()
-        val probe = withContext(Dispatchers.IO) {
-            mediaProbe.probe(result.uri, result.bytes)
+        val target = currentTarget
+        currentTarget = null
+        val published = if (target != null) {
+            storage.finalizeSegment(target, result).getOrElse {
+                Timber.e(it, "Segment %d publish failed", segmentIndex)
+                runCatching {
+                    errorLog.log("RecordingService", "SEGMENT_PUBLISH_FAILED", it.message ?: "unknown", sessionId = sessionId)
+                }
+                result.copy(success = false, error = it.message ?: result.error)
+            }
+        } else {
+            result
         }
-        val valid = probe.valid && result.success
-        val size = if (probe.valid) probe.bytes else result.bytes
+        val probe = withContext(Dispatchers.IO) {
+            if (published.uri.isNotEmpty()) {
+                mediaProbe.probe(published.uri, published.bytes)
+            } else {
+                ru.wizand.autocamrecorder.data.storage.ProbeResult(false, 0, 0, 0, published.bytes, "No output uri")
+            }
+        }
+        val valid = probe.valid && published.success
+        val size = if (probe.valid) probe.bytes else published.bytes
         Timber.i("Segment %d probe: valid=%s duration=%dms reason=%s", segmentIndex, probe.valid, probe.durationMs, probe.reason)
 
-        persistFileResult(result, probe, valid, size)
+        persistFileResult(published, probe, valid, size)
 
         if (valid) {
             completedSegments++
             totalBytes += size
         } else {
-            Timber.e("Segment %d lost: %s", segmentIndex, probe.reason ?: result.error)
+            Timber.e("Segment %d lost: %s", segmentIndex, probe.reason ?: published.error)
             runCatching {
-                errorLog.log("RecordingService", "SEGMENT_LOST", probe.reason ?: result.error ?: "unknown", sessionId = sessionId)
+                errorLog.log("RecordingService", "SEGMENT_LOST", probe.reason ?: published.error ?: "unknown", sessionId = sessionId)
             }
         }
 
@@ -364,7 +391,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
         }
         if (!valid) {
             Timber.w("Segment failed, stopping session to avoid error loop")
-            finishSession(success = false, message = probe.reason ?: result.error)
+            finishSession(success = false, message = probe.reason ?: published.error)
             return
         }
 

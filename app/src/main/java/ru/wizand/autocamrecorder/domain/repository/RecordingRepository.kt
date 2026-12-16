@@ -13,12 +13,14 @@ interface RecordingRepository {
     suspend fun updateSession(session: RecordingSession)
     suspend fun getSession(sessionId: String): RecordingSession?
     suspend fun getRunningSessions(): List<RecordingSession>
+    suspend fun getAllSessions(): List<RecordingSession>
 
     suspend fun addFile(file: RecordingFile)
     suspend fun updateFile(file: RecordingFile)
     suspend fun getFiles(sessionId: String): List<RecordingFile>
     suspend fun getWritingFiles(): List<RecordingFile>
     suspend fun getAllFileNames(): Set<String>
+    suspend fun getAllFileUris(): Set<String>
 
     suspend fun deleteSession(sessionId: String)
     suspend fun deleteFile(fileId: String)

@@ -17,3 +17,8 @@ keystore.properties
 *.keystore
 *.jks
 /app/release
+PROMPT.txt
+PROMPT1.txt
+replay_pid15792.log
+replay_pid9952.log
+replay_pid8620.log

@@ -1,13 +1,18 @@
 package ru.wizand.autocamrecorder.service.recording
 
+import android.annotation.SuppressLint
+import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.DynamicRange
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileDescriptorOutputOptions
 import androidx.camera.video.FileOutputOptions
+import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
@@ -45,24 +50,30 @@ class CameraXRecordingManager @Inject constructor(
         return lenses
     }
 
-    @Suppress("DEPRECATION")
-    override suspend fun resolveQuality(lens: CameraLens, requested: VideoQuality): VideoQuality {
+    override suspend fun supportedQualities(lens: CameraLens): Set<VideoQuality> {
         val cameraProvider = cameraProvider()
+        if (!cameraProvider.hasCamera(selectorFor(lens))) return emptySet()
         val cameraInfo = cameraProvider.getCameraInfo(selectorFor(lens))
-        val supported = QualitySelector.getSupportedQualities(cameraInfo)
-        val requestedQuality = requested.toCameraX()
-        if (supported.contains(requestedQuality)) return requested
-
-        val ordered = listOf(Quality.UHD, Quality.FHD, Quality.HD, Quality.SD)
-        val startIndex = ordered.indexOf(requestedQuality).coerceAtLeast(0)
-        for (i in startIndex downTo 0) {
-            if (supported.contains(ordered[i])) return ordered[i].toVideoQuality()
-        }
-        for (quality in ordered) {
-            if (supported.contains(quality)) return quality.toVideoQuality()
-        }
-        return VideoQuality.SD_480
+        val capabilities = Recorder.getVideoCapabilities(cameraInfo)
+        return capabilities.getSupportedQualities(DynamicRange.SDR)
+            .mapNotNull { it.toVideoQuality() }
+            .toSet()
     }
+
+    override suspend fun resolveQuality(lens: CameraLens, requested: VideoQuality): VideoQuality {
+        val supported = supportedQualities(lens)
+        return VideoQuality.nearestSupported(requested, supported) ?: VideoQuality.SD_480
+    }
+
+    @SuppressLint("RestrictedApi")
+    override suspend fun qualityResolution(lens: CameraLens, quality: VideoQuality): Pair<Int, Int>? = runCatching {
+        val cameraProvider = cameraProvider()
+        if (!cameraProvider.hasCamera(selectorFor(lens))) return@runCatching null
+        val cameraInfo = cameraProvider.getCameraInfo(selectorFor(lens))
+        val capabilities = Recorder.getVideoCapabilities(cameraInfo)
+        val size = capabilities.getResolution(quality.toCameraX(), DynamicRange.SDR)
+        if (size != null && size.width > 0 && size.height > 0) size.width to size.height else null
+    }.getOrNull()
 
     override suspend fun start(
         lifecycleOwner: LifecycleOwner,
@@ -92,6 +103,18 @@ class CameraXRecordingManager @Inject constructor(
                 currentPfd = output.pfd
                 recorder.prepareRecording(context, FileDescriptorOutputOptions.Builder(output.pfd).build())
             }
+            is SegmentTarget.Output.MediaStore -> {
+                val values = ContentValues().apply {
+                    put(MediaStore.Video.Media.DISPLAY_NAME, output.displayName)
+                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                    put(MediaStore.Video.Media.RELATIVE_PATH, output.relativePath)
+                }
+                val options = MediaStoreOutputOptions
+                    .Builder(context.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+                    .setContentValues(values)
+                    .build()
+                recorder.prepareRecording(context, options)
+            }
         }
         if (audio) {
             check(ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
@@ -109,10 +132,20 @@ class CameraXRecordingManager @Inject constructor(
                 is VideoRecordEvent.Finalize -> {
                     val success = event.error == VideoRecordEvent.Finalize.ERROR_NONE
                     closePfd()
+                    val outputUri = if (target.output is SegmentTarget.Output.MediaStore) {
+                        event.outputResults.outputUri
+                    } else {
+                        target.uri
+                    }
+                    val outputName = if (target.output is SegmentTarget.Output.MediaStore) {
+                        displayNameOf(outputUri) ?: target.name
+                    } else {
+                        target.name
+                    }
                     listener.onFinalized(
                         SegmentResult(
-                            uri = target.uri.toString(),
-                            fileName = target.name,
+                            uri = outputUri.toString(),
+                            fileName = outputName,
                             durationMs = event.recordingStats.recordedDurationNanos / 1_000_000,
                             bytes = event.recordingStats.numBytesRecorded,
                             success = success,
@@ -143,6 +176,18 @@ class CameraXRecordingManager @Inject constructor(
         currentPfd = null
     }
 
+    private fun displayNameOf(uri: android.net.Uri): String? = runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(MediaStore.Video.Media.DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()
+
     private suspend fun cameraProvider(): ProcessCameraProvider = suspendCancellableCoroutine { cont ->
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener(
@@ -166,13 +211,16 @@ class CameraXRecordingManager @Inject constructor(
         VideoQuality.SD_480 -> Quality.SD
         VideoQuality.HD_720 -> Quality.HD
         VideoQuality.FHD_1080 -> Quality.FHD
+        VideoQuality.QHD_1440 -> Quality.QHD
+        VideoQuality.UHD_2160 -> Quality.UHD
     }
 
-    private fun Quality.toVideoQuality(): VideoQuality = when (this) {
+    private fun Quality.toVideoQuality(): VideoQuality? = when (this) {
         Quality.SD -> VideoQuality.SD_480
         Quality.HD -> VideoQuality.HD_720
         Quality.FHD -> VideoQuality.FHD_1080
-        Quality.UHD -> VideoQuality.FHD_1080
-        else -> VideoQuality.HD_720
+        Quality.QHD -> VideoQuality.QHD_1440
+        Quality.UHD -> VideoQuality.UHD_2160
+        else -> null
     }
 }

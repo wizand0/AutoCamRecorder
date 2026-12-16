@@ -6,7 +6,11 @@ import ru.wizand.autocamrecorder.domain.model.VideoQuality
 
 interface RecordingManager {
     suspend fun availableLenses(): Set<CameraLens>
+    suspend fun supportedQualities(lens: CameraLens): Set<VideoQuality>
     suspend fun resolveQuality(lens: CameraLens, requested: VideoQuality): VideoQuality
+
+    /** Actual frame size (width to height) the camera records at for [quality], if known. */
+    suspend fun qualityResolution(lens: CameraLens, quality: VideoQuality): Pair<Int, Int>?
     suspend fun start(
         lifecycleOwner: LifecycleOwner,
         lens: CameraLens,

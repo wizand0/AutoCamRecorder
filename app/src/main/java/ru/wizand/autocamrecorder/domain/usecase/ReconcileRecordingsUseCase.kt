@@ -5,10 +5,13 @@ import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ru.wizand.autocamrecorder.data.storage.MediaProbe
+import ru.wizand.autocamrecorder.data.storage.RecordingFileOperator
 import ru.wizand.autocamrecorder.domain.model.FileStatus
 import ru.wizand.autocamrecorder.domain.model.RecordingFile
 import ru.wizand.autocamrecorder.domain.model.RecordingSession
+import ru.wizand.autocamrecorder.domain.model.RecordingState
 import ru.wizand.autocamrecorder.domain.model.SessionStatus
+import ru.wizand.autocamrecorder.domain.repository.RecordingController
 import ru.wizand.autocamrecorder.domain.repository.RecordingRepository
 import ru.wizand.autocamrecorder.domain.repository.RecordingStorage
 import timber.log.Timber
@@ -18,6 +21,8 @@ data class ReconcileReport(
     val recoveredFiles: Int,
     val failedFiles: Int,
     val orphanFiles: Int,
+    val missingFiles: Int = 0,
+    val removedEmptySessions: Int = 0,
 )
 
 @Singleton
@@ -25,12 +30,20 @@ class ReconcileRecordingsUseCase @Inject constructor(
     private val repository: RecordingRepository,
     private val storage: RecordingStorage,
     private val mediaProbe: MediaProbe,
+    private val fileOperator: RecordingFileOperator,
+    private val controller: RecordingController,
 ) {
     suspend operator fun invoke(): ReconcileReport = withContext(Dispatchers.IO) {
+        if (controller.state.value is RecordingState.Recording) {
+            Timber.i("Reconcile skipped: recording is active")
+            return@withContext ReconcileReport(0, 0, 0, 0)
+        }
+
         var interrupted = 0
         var recovered = 0
         var failed = 0
-        var orphans = 0
+        var missing = 0
+        var removedEmpty = 0
 
         val now = System.currentTimeMillis()
         repository.getRunningSessions().forEach { session ->
@@ -59,17 +72,39 @@ class ReconcileRecordingsUseCase @Inject constructor(
             }.onFailure { Timber.e(it, "Reconcile: failed to update file ${file.id}") }
         }
 
-        orphans = importOrphans()
+        repository.getAllSessions().forEach { session ->
+            repository.getFiles(session.id).forEach { file ->
+                if (file.status == FileStatus.OK && !fileOperator.exists(file)) {
+                    runCatching { repository.updateFile(file.copy(status = FileStatus.MISSING)) }
+                        .onSuccess { missing++ }
+                        .onFailure { Timber.e(it, "Reconcile: failed to mark file ${file.id} missing") }
+                }
+            }
+        }
 
-        ReconcileReport(interrupted, recovered, failed, orphans).also {
+        val orphans = importOrphans()
+
+        repository.getAllSessions().forEach { session ->
+            if (session.status != SessionStatus.RUNNING && repository.getFiles(session.id).isEmpty()) {
+                runCatching { repository.deleteSession(session.id) }
+                    .onSuccess { removedEmpty++ }
+                    .onFailure { Timber.e(it, "Reconcile: failed to remove empty session ${session.id}") }
+            }
+        }
+
+        runCatching { storage.cleanupPendingSegments(repository.getAllFileUris()) }
+            .onFailure { Timber.w(it, "Reconcile: pending segment cleanup failed") }
+
+        ReconcileReport(interrupted, recovered, failed, orphans, missing, removedEmpty).also {
             Timber.i("Reconcile done: %s", it)
         }
     }
 
     private suspend fun importOrphans(): Int {
-        val known = repository.getAllFileNames()
+        val knownNames = repository.getAllFileNames()
+        val knownUris = repository.getAllFileUris()
         val existing = runCatching { storage.listExistingSegments() }.getOrDefault(emptyList())
-        val missing = existing.filter { it.name !in known }
+        val missing = existing.filter { it.name !in knownNames && it.uri.toString() !in knownUris }
         if (missing.isEmpty()) return 0
 
         val sessionId = "recovered-${System.currentTimeMillis()}"

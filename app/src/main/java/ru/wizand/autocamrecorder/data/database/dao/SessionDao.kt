@@ -22,6 +22,9 @@ interface SessionDao {
     @Query("SELECT * FROM recording_sessions WHERE status = 'RUNNING'")
     suspend fun getRunning(): List<RecordingSessionEntity>
 
+    @Query("SELECT * FROM recording_sessions ORDER BY startTime DESC")
+    suspend fun getAll(): List<RecordingSessionEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: RecordingSessionEntity)
 

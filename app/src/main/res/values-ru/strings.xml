@@ -55,6 +55,8 @@
     <string name="delete_file">Удалить файл</string>
     <string name="delete_file_confirm">Удалить %1$s? Это действие необратимо.</string>
     <string name="rename_file">Переименовать файл</string>
+    <string name="file_delete_failed">Не удалось удалить файл. Он остаётся в списке — попробуйте снова.</string>
+    <string name="file_rename_failed">Не удалось переименовать файл. Попробуйте снова.</string>
     <string name="error_log_title">Журнал ошибок</string>
     <string name="error_log_empty">Ошибок не зафиксировано</string>
     <string name="error_log_open">Журнал ошибок</string>
@@ -88,7 +90,7 @@
     <!-- Schedule -->
     <string name="schedule_title">Расписание</string>
     <string name="schedule_empty_title">Расписаний пока нет</string>
-    <string name="schedule_empty_subtitle">Управление расписаниями появится на этапе 6.</string>
+    <string name="schedule_empty_subtitle">Создайте расписание для автоматической записи.</string>
 
     <!-- Recordings -->
     <string name="recordings_title">Записи</string>
@@ -106,6 +108,7 @@
     <string name="quality_480">480p</string>
     <string name="quality_720">720p</string>
     <string name="quality_1080">1080p</string>
+    <string name="quality_1440">1440p</string>
     <string name="camera_label">Камера</string>
     <string name="camera_back">Задняя</string>
     <string name="camera_front">Передняя</string>
@@ -123,7 +126,7 @@
     <string name="keep_screen_on_label">Не выключать экран во время записи</string>
     <string name="min_free_space_label">Минимальный остаток места: %1$d МБ</string>
     <string name="storage_folder_label">Папка сохранения</string>
-    <string name="storage_default_folder">Внутренняя папка приложения (AutoCam)</string>
+    <string name="storage_default_folder">Movies/AutoCamRecorder (видно в галерее)</string>
     <string name="storage_access_ok">Доступ есть</string>
     <string name="storage_access_lost">Доступ потерян — выберите папку снова</string>
     <string name="storage_choose">Выбрать папку</string>
@@ -151,6 +154,8 @@
     <string name="perm_battery_desc">Отключение оптимизации помогает фоновой записи работать дольше.</string>
     <string name="perm_storage_title">Доступ к папке сохранения</string>
     <string name="perm_storage_desc">Доступ к папке, куда сохраняются видео.</string>
+    <string name="perm_storage_write_title">Хранилище</string>
+    <string name="perm_storage_write_desc">Нужно на Android 9 и ниже для сохранения видео в общую папку Movies.</string>
     <string name="perm_boot_title">Запуск после перезагрузки</string>
     <string name="perm_boot_desc">Восстанавливает расписания после перезапуска устройства.</string>
     <string name="perm_status_granted">Выдано</string>
@@ -176,4 +181,149 @@
     <string name="eco_keep_screen">Экран удерживается включённым</string>
     <string name="eco_exit_hint">Двойное касание — выход</string>
     <string name="eco_exit_confirm">Коснитесь дважды ещё раз для выхода</string>
+
+    <!-- Redesign -->
+    <string name="nav_home">Главная</string>
+    <string name="action_more">Дополнительные действия</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_refresh">Обновить</string>
+    <string name="action_add_schedule">Добавить расписание</string>
+    <string name="action_edit">Редактировать</string>
+    <string name="action_show_details">Показать подробности</string>
+    <string name="action_hide_details">Скрыть подробности</string>
+    <string name="session_status_running">Идёт запись</string>
+    <string name="session_status_completed">Завершена</string>
+    <string name="session_status_failed">Ошибка</string>
+    <string name="session_status_interrupted">Прервана</string>
+    <string name="session_started_at">Начало в %1$s</string>
+    <string name="session_no_files">В этой сессии не осталось видеофайлов</string>
+    <plurals name="session_fragments_count">
+        <item quantity="one">%1$d фрагмент</item>
+        <item quantity="few">%1$d фрагмента</item>
+        <item quantity="many">%1$d фрагментов</item>
+        <item quantity="other">%1$d фрагмента</item>
+    </plurals>
+    <string name="session_total_duration">Длительность</string>
+    <string name="session_total_size">Общий размер</string>
+    <string name="session_fragments_label">Фрагменты</string>
+    <string name="session_files_empty_title">Нет видеофайлов</string>
+    <string name="session_files_empty_subtitle">Все фрагменты этой сессии удалены.</string>
+    <string name="fragment_number">Фрагмент %1$d</string>
+    <string name="file_status_writing">Запись</string>
+    <string name="file_status_failed">Ошибка</string>
+    <string name="file_status_missing">Файл не найден</string>
+    <string name="quality_2160">4K</string>
+    <string name="quality_hint_480">SD</string>
+    <string name="quality_hint_720">HD</string>
+    <string name="quality_hint_1080">Full HD</string>
+    <string name="quality_hint_1440">2K</string>
+    <string name="quality_hint_2160">Ultra HD</string>
+    <string name="quality_high_res_warning">Высокое разрешение увеличивает нагрев, расход батареи и размер файлов. На некоторых устройствах длительная запись может завершиться раньше.</string>
+    <string name="quality_unavailable_hint">Не поддерживается этой камерой — будет выбрано ближайшее качество</string>
+    <string name="quality_only_supported_hint">Показаны только разрешения, которые поддерживает выбранная камера.</string>
+
+    <!-- Dashboard -->
+    <string name="dash_ready_subtitle">Камера свободна и готова</string>
+    <string name="dash_recording_subtitle">Видео записывается</string>
+    <string name="dash_waiting_subtitle">Запись начнётся автоматически</string>
+    <string name="dash_next_schedule">Следующее расписание</string>
+    <string name="dash_last_recording">Последняя запись</string>
+    <string name="dash_no_recordings">Записей пока нет</string>
+    <string name="dash_free_space">Свободное место</string>
+    <string name="dash_video_quality">Качество видео</string>
+    <string name="dash_permissions">Разрешения</string>
+    <string name="dash_permissions_ok">Всё настроено</string>
+    <plurals name="dash_permissions_issues">
+        <item quantity="one">Требует внимания: %1$d</item>
+        <item quantity="few">Требуют внимания: %1$d</item>
+        <item quantity="many">Требуют внимания: %1$d</item>
+        <item quantity="other">Требуют внимания: %1$d</item>
+    </plurals>
+    <string name="dash_segments_value">%1$d сохранено · идёт №%2$d</string>
+    <string name="dash_saved_fragments">Сохранено фрагментов</string>
+    <string name="dash_recorded_size">Записано</string>
+    <string name="dash_state_active">Запись</string>
+
+    <!-- Schedule redesign -->
+    <string name="schedule_section_basic">Основное</string>
+    <string name="schedule_section_time">Время</string>
+    <string name="schedule_section_repeat">Повторение</string>
+    <string name="schedule_section_video">Видеозапись</string>
+    <string name="schedule_start_time">Начало</string>
+    <string name="schedule_end_time">Окончание</string>
+    <string name="schedule_end_unlimited">До остановки</string>
+    <string name="schedule_status_on">Активно</string>
+    <string name="schedule_status_off">Отключено</string>
+    <string name="schedule_every_day">Каждый день</string>
+    <string name="schedule_days_hint">Выберите хотя бы один день</string>
+    <string name="schedule_pick_date_time">Дата и время</string>
+    <string name="schedule_enabled_support">Отключённые расписания не запускают запись</string>
+    <string name="schedule_audio_support">Записывать звук с микрофона</string>
+    <string name="schedule_summary_once">Однократно · %1$s</string>
+    <string name="duration_30">30 мин</string>
+    <string name="schedule_delete_title">Удалить расписание</string>
+    <string name="schedule_toggle_description">Включить расписание %1$s</string>
+    <string name="state_on">Включено</string>
+    <string name="state_off">Выключено</string>
+
+    <!-- Settings redesign -->
+    <string name="section_power">Энергосбережение</string>
+    <string name="section_permissions">Разрешения</string>
+    <string name="section_about">О приложении</string>
+    <string name="section_appearance">Экран</string>
+    <string name="settings_standby_title">Режим ожидания</string>
+    <string name="settings_standby_support">Затемняет экран в ожидании записи по расписанию</string>
+    <string name="settings_battery_title">Батарея и работа в фоне</string>
+    <string name="settings_battery_support">Проверьте оптимизацию и автозапуск</string>
+    <string name="settings_permissions_support">Камера, микрофон, уведомления и будильники</string>
+    <string name="settings_theme_title">Тема оформления</string>
+    <string name="settings_audio_support">Записывать звук вместе с видео</string>
+    <string name="settings_keep_screen_support">Экран не гаснет во время записи</string>
+    <string name="settings_min_space_title">Резерв свободного места</string>
+    <string name="settings_min_space_support">Запись остановится, если свободного места станет меньше</string>
+    <string name="settings_duration_title">Максимальная длительность</string>
+    <string name="settings_segment_title">Длина фрагмента</string>
+    <string name="settings_segment_support">Длинная запись делится на файлы такой длины</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_description">Автоматическая видеозапись по расписанию</string>
+    <string name="storage_status_default">Папка по умолчанию</string>
+
+    <!-- Eco redesign -->
+    <string name="eco_mode_label">Режим</string>
+    <string name="eco_mode_active">Ожидание включено</string>
+    <string name="eco_brightness_label">Яркость экрана</string>
+    <string name="eco_brightness_min">Минимальная</string>
+    <string name="eco_exit_title">Как выйти</string>
+    <string name="eco_exit_step_1">Дважды коснитесь экрана в любом месте</string>
+    <string name="eco_exit_step_2">Коснитесь дважды ещё раз в течение 3 секунд</string>
+    <string name="eco_exit_locked">Выход станет доступен через пару секунд</string>
+    <string name="eco_screen_on_value">Всегда включён</string>
+
+    <!-- Permissions redesign -->
+    <string name="perm_status_required">Нужно разрешение</string>
+    <string name="perm_status_system">Нужна настройка системы</string>
+    <string name="perm_summary_ok">Всё необходимое для записи разрешено</string>
+    <plurals name="perm_summary_problems">
+        <item quantity="one">%1$d пункт может помешать записи</item>
+        <item quantity="few">%1$d пункта могут помешать записи</item>
+        <item quantity="many">%1$d пунктов могут помешать записи</item>
+        <item quantity="other">%1$d пункта могут помешать записи</item>
+    </plurals>
+    <string name="perm_group_runtime">Разрешения приложения</string>
+    <string name="perm_group_system">Настройки системы</string>
+
+    <!-- Error log redesign -->
+    <string name="error_severity_error">Ошибка</string>
+    <string name="error_severity_warning">Предупреждение</string>
+    <string name="error_severity_info">Информация</string>
+    <string name="error_log_empty_sub">Всё работает как положено.</string>
+    <string name="error_label_source">Источник</string>
+    <string name="error_label_code">Код</string>
+    <string name="error_label_session">Сессия</string>
+
+    <!-- Player -->
+    <string name="player_file_info">Сейчас играет</string>
+    <string name="player_fragments_total">%1$d из %2$d</string>
+    <string name="player_nothing">Нечего воспроизводить</string>
+    <string name="duration_custom">%1$d мин</string>
 </resources>

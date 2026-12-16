@@ -43,6 +43,9 @@ class RoomRecordingRepository @Inject constructor(
     override suspend fun getRunningSessions(): List<RecordingSession> =
         sessionDao.getRunning().map { it.toDomain() }
 
+    override suspend fun getAllSessions(): List<RecordingSession> =
+        sessionDao.getAll().map { it.toDomain() }
+
     override suspend fun addFile(file: RecordingFile) = fileDao.insert(file.toEntity())
 
     override suspend fun updateFile(file: RecordingFile) = fileDao.update(file.toEntity())
@@ -55,9 +58,31 @@ class RoomRecordingRepository @Inject constructor(
 
     override suspend fun getAllFileNames(): Set<String> = fileDao.getAllFileNames().toSet()
 
+    override suspend fun getAllFileUris(): Set<String> = fileDao.getAllFileUris().toSet()
+
     override suspend fun deleteSession(sessionId: String) = sessionDao.deleteById(sessionId)
 
-    override suspend fun deleteFile(fileId: String) = fileDao.deleteById(fileId)
+    override suspend fun deleteFile(fileId: String) {
+        val file = fileDao.getById(fileId) ?: return
+        fileDao.deleteById(fileId)
+        val remaining = fileDao.getBySession(file.sessionId)
+        val session = sessionDao.getById(file.sessionId) ?: return
+        if (remaining.isEmpty()) {
+            if (session.status != SessionStatus.RUNNING.name) {
+                sessionDao.deleteById(file.sessionId)
+            }
+            return
+        }
+        if (session.status != SessionStatus.RUNNING.name) {
+            val ok = remaining.filter { it.status == FileStatus.OK.name }
+            sessionDao.update(
+                session.copy(
+                    segmentCount = ok.size,
+                    totalBytes = ok.sumOf { it.fileSize },
+                ),
+            )
+        }
+    }
 
     private fun RecordingSessionEntity.toDomain() = RecordingSession(
         id = id,

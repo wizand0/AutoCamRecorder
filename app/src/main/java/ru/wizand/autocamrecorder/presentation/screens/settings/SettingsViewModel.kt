@@ -27,6 +27,7 @@ data class FolderInfo(
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val storage: RecordingStorage,
+    private val recordingManager: ru.wizand.autocamrecorder.domain.repository.RecordingManager,
 ) : ViewModel() {
 
     val settings: StateFlow<RecordingSettings> = settingsRepository.settings
@@ -40,7 +41,15 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setQuality(value: VideoQuality) = update { copy(quality = value) }
-    fun setLens(value: CameraLens) = update { copy(lens = value) }
+
+    fun setLens(value: CameraLens) {
+        viewModelScope.launch {
+            val current = settings.value
+            val supported = runCatching { recordingManager.supportedQualities(value) }.getOrDefault(emptySet())
+            val quality = VideoQuality.nearestSupported(current.quality, supported) ?: current.quality
+            settingsRepository.update(current.copy(lens = value, quality = quality))
+        }
+    }
     fun setDuration(value: Int) = update { copy(maxDurationMinutes = value) }
     fun setSegment(value: Int) = update { copy(segmentMinutes = value) }
     fun setAudio(value: Boolean) = update { copy(audioEnabled = value) }

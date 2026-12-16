@@ -239,20 +239,30 @@ START (UI / alarm / notification) → StartRecordingUseCase
 
 ### 6.1. Выбор папки
 
-Реализовано на этапе 5 (`DefaultRecordingStorage`, `SettingsScreen`):
+Реализовано на этапе 5 (`DefaultRecordingStorage`, `SettingsScreen`), переработано на этапе
+функциональных исправлений (видимость в галерее):
 
-- Выбор каталога: `ACTION_OPEN_DOCUMENT_TREE` + `takePersistableUriPermission`
-  (`FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION`).
-- URI хранится в DataStore. Проверка доступа — попытка `openFileDescriptor(uri, "rw")`.
-- Запись напрямую в FD выбранной папки — основной путь (SAF, без широких разрешений).
-- Если провайдер не даёт seekable FD или `prepareRecording` падает на этом FD → fallback:
-  запись в `cacheDir/segments`, затем перенос (copy+delete) через SAF. Путь фиксируется в логе сессии.
-- `MediaStore` (Movies/AutoCamRecorder через `RELATIVE_PATH`) — резервный вариант, если папка не выбранa;
-  на API 29+ своих файлов не требует разрешений.
+- **Папка по умолчанию, API 29+:** запись напрямую через CameraX `MediaStoreOutputOptions`
+  в `Movies/AutoCamRecorder` (`DISPLAY_NAME`, `MIME_TYPE`, `RELATIVE_PATH`). `IS_PENDING`
+  ведёт CameraX: незавершённый сегмент не виден в галерее; финальный URI берётся из
+  `VideoRecordEvent.Finalize.outputResults`. Свои файлы — без разрешений.
+- **Папка по умолчанию, API 26–28:** `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion=28`, runtime).
+  Сегмент пишется во временный приватный файл (`getExternalFilesDir(Movies)/AutoCam`), после
+  финализации переносится в публичный `Movies/AutoCamRecorder` и сканируется
+  `MediaScannerConnection`. Незавершённая запись в галерею не попадает.
+- **Выбранная пользователем папка (SAF):** `ACTION_OPEN_DOCUMENT_TREE` +
+  `takePersistableUriPermission` (read+write), URI хранится в DataStore. Сегмент создаётся
+  со скрытым именем (префикс `.`), после финализации переименовывается в финальное —
+  галерея индексирует только готовые файлы. Запись напрямую в FD папки; при сбое создания
+  документа — fallback на папку по умолчанию.
+- Удаление/переименование (`RecordingFileOperator`) поддерживает `file://`, SAF-документы и
+  `content://media/...` (через `ContentResolver`). Воспроизведение и миниатюры работают по
+  URI из БД для всех вариантов.
+- `ReconcileRecordingsUseCase` импортирует осиротевшие файлы (в т.ч. из MediaStore),
+  дедуплицируя по URI и имени, и очищает зависшие `IS_PENDING`-записи/скрытые SAF-документы.
 
-**Ограничение контроля места (этап 5):** `freeSpaceBytes()` измеряет свободное место основного тома
-(StatFs по локальной папке). Для SAF-папки на SD-карте это приблизительная оценка; точный учёт
-свободного места конкретного SAF-тома — улучшение на последующих этапах.
+**Ограничение контроля места:** `freeSpaceBytes()` измеряет свободное место основного тома
+(StatFs по локальной папке). Для SAF-папки на SD-карте это приблизительная оценка.
 
 ### 6.2. Модель данных Room (v1)
 
@@ -273,11 +283,16 @@ START (UI / alarm / notification) → StartRecordingUseCase
 
 ### 6.3. Сверка и восстановление
 
-`ReconcileRecordingsUseCase` при старте приложения и после аварийных завершений:
+`ReconcileRecordingsUseCase` при старте приложения и после аварийных завершений (пропускается,
+если запись активна):
 сессии `RUNNING` без живого сервиса → `INTERRUPTED`, файлы `WRITING` → проверка `MediaProbe`:
 валидный → `OK` с заполнением длительности/разрешения, нулевой/битый → `FAILED` (не удаляем без
-согласия пользователя). Файлы в папке без записи в Room → добавляются как осиротевшие с пометкой
-в UI. `OrphanFileCleanupWorker` только предлагает действия, автоудаления нет.
+согласия пользователя). Файлы `OK`, физически отсутствующие → `MISSING`. Пустые не-`RUNNING`
+сессии удаляются. Файлы в хранилище без записи в Room → добавляются как осиротевшие (дедупликация по
+URI и имени). Зависшие `IS_PENDING`-записи MediaStore и скрытые SAF-документы очищаются.
+Удаление файла из приложения (`DeleteRecordingFileUseCase`) сначала удаляет файл физически и
+только при успехе — запись в БД; если это был последний файл сессии, сессия удаляется, иначе
+пересчитываются её счётчики (`RoomRecordingRepository`).
 
 ---
 
@@ -379,10 +394,13 @@ WorkManager — **не** механизм запуска камеры (пери�
 | `SCHEDULE_EXACT_ALARM` | API 31+ | точный старт по расписанию | special access |
 | `RECEIVE_BOOT_COMPLETED` | всегда | восстановление расписаний | normal |
 | `WAKE_LOCK` | всегда | удержание CPU во время записи | normal |
+| `WRITE_EXTERNAL_STORAGE` | API 26–28 (`maxSdkVersion=28`) | папка по умолчанию `Movies/AutoCamRecorder` на Android 9 и ниже | runtime |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | опционально | не запрашиваем напрямую, ведём в настройки; в манифесте **не** объявляем (Play-политика) | — |
 | SAF persistable URI | всегда | папка сохранения | special access (per-URI) |
 
-`WRITE_EXTERNAL_STORAGE`/`MANAGE_EXTERNAL_STORAGE` **не используются**.
+`WRITE_EXTERNAL_STORAGE` используется только на API 26–28 (`maxSdkVersion="28"`) для папки по
+умолчанию; на API 29+ запись идёт через MediaStore без широких разрешений.
+`MANAGE_EXTERNAL_STORAGE` **не используется**.
 `USE_EXACT_ALARM` не используем (ограниченная категория Play) — только `SCHEDULE_EXACT_ALARM`
 с корректным fallback.
 

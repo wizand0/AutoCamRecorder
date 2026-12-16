@@ -25,6 +25,13 @@ class PermissionChecker @Inject constructor(
             true
         }
 
+    fun isStorageGranted(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            true
+        } else {
+            granted(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+
     fun canScheduleExactAlarms(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager

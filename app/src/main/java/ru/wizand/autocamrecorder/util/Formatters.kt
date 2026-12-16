@@ -9,6 +9,17 @@ object Formatters {
 
     fun dateTime(epochMs: Long): String = dateTimeFormat.format(Date(epochMs))
 
+    /** Localized, user-facing date (e.g. "16 дек. 2026 г."). */
+    fun date(epochMs: Long): String =
+        java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date(epochMs))
+
+    /** Localized, user-facing time of day. */
+    fun time(epochMs: Long): String =
+        java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(Date(epochMs))
+
+    /** Localized date and time in one string. */
+    fun dateTimeShort(epochMs: Long): String = "${date(epochMs)}, ${time(epochMs)}"
+
     fun duration(ms: Long): String {
         val totalSeconds = (ms / 1000).coerceAtLeast(0)
         val hours = totalSeconds / 3600

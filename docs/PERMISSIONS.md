@@ -16,10 +16,13 @@
 | `SCHEDULE_EXACT_ALARM` | 31 | special access | нет | точный старт по расписанию | неточные будильники (`setAndAllowWhileIdle`), задержка возможна |
 | `RECEIVE_BOOT_COMPLETED` | 26 | normal | да | восстановление расписаний после перезагрузки | расписания восстанавливаются при следующем открытии приложения |
 | `WAKE_LOCK` | 26 | normal | да | не давать CPU засыпать во время записи | риск остановки записи при выключенном экране |
+| `WRITE_EXTERNAL_STORAGE` | 26–28 (`maxSdkVersion=28`) | runtime | да для папки по умолчанию на Android 9 и ниже | публикация видео в общую папку `Movies/AutoCamRecorder` | запись по умолчанию недоступна, статус «Нет разрешений», кнопка запроса; SAF-папка работает без него |
 | SAF persistable URI | 26 | special access | да (выбор папки) | запись в выбранную папку | fallback на MediaStore `Movies/AutoCamRecorder` |
 
-Не запрашиваются: `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_VIDEO`
+Не запрашиваются: `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_VIDEO`
 для просмотра записей (используем SAF/URI из БД), `USE_EXACT_ALARM` (ограниченная категория Google Play).
+`WRITE_EXTERNAL_STORAGE` объявляется только с `maxSdkVersion="28"`: на Android 10+ приложение
+пишет свои файлы через MediaStore без широких разрешений.
 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` не объявляется; пользователя ведём в системные настройки.
 
 ## 2. Флаги foreground service
@@ -68,8 +71,17 @@ Vivo (FuntouchOS), Asus, Tecno/Infinix — отдельные подсказки
 Мы не обещаем, что отключение оптимизации батареи гарантирует работу: производители могут
 вводить собственные ограничения.
 
-## 6. Папка сохранения (SAF)
+## 6. Папка сохранения
 
-- `ACTION_OPEN_DOCUMENT_TREE`, затем `takePersistableUriPermission` с read+write.
+- **По умолчанию, Android 10+ (API 29+):** запись напрямую через CameraX `MediaStoreOutputOptions`
+  в `Movies/AutoCamRecorder` (`DISPLAY_NAME`, `MIME_TYPE`, `RELATIVE_PATH`). CameraX ведёт
+  `IS_PENDING`: незавершённый сегмент не виден в галерее, после финализации файл публикуется.
+  Разрешения не требуются (свои файлы).
+- **По умолчанию, Android 8–9 (API 26–28):** нужно `WRITE_EXTERNAL_STORAGE`. Сегмент пишется во
+  временный приватный файл, после финализации переносится в `Movies/AutoCamRecorder` и
+  сканируется `MediaScannerConnection` — незавершённая запись в галерею не попадает.
+- **Выбранная папка (SAF):** `ACTION_OPEN_DOCUMENT_TREE`, затем `takePersistableUriPermission`
+  с read+write. Незавершённый сегмент создаётся со скрытым именем (префикс `.`), после
+  финализации переименовывается — галерея видит только готовые файлы.
 - Доступ проверяется открытием FD; при отказе — понятная ошибка и предложение выбрать папку заново.
-- Широкие разрешения на файлы не запрашиваются.
+- Удаление/переименование из приложения работает для всех трёх вариантов, включая записи MediaStore.
