@@ -193,8 +193,25 @@ class DefaultRecordingStorage @Inject constructor(
     }
 
     override suspend fun freeSpace(): FreeSpace {
-        val approximate = selectedTreeUri() != null
-        return FreeSpace(statFsAvailable(defaultVolumePath()), approximate)
+        val treeUri = selectedTreeUri()
+        if (treeUri != null) {
+            val volumePath = resolveSafVolumePath(treeUri)
+            if (volumePath != null) {
+                return FreeSpace(statFsAvailable(volumePath), approximate = false)
+            }
+            return FreeSpace(statFsAvailable(defaultVolumePath()), approximate = true)
+        }
+        return FreeSpace(statFsAvailable(defaultVolumePath()), approximate = false)
+    }
+
+    private fun resolveSafVolumePath(treeUri: Uri): String? {
+        if (treeUri.authority != EXTERNAL_STORAGE_AUTHORITY) return null
+        val docId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return null
+        return resolveVolumePath(
+            docId = docId,
+            externalDirPaths = context.getExternalFilesDirs(null).filterNotNull().map { it.path },
+            primaryPath = Environment.getExternalStorageDirectory().path,
+        )
     }
 
     private fun defaultVolumePath(): String {
@@ -357,5 +374,19 @@ class DefaultRecordingStorage @Inject constructor(
         const val PUBLIC_DIR_NAME = "AutoCamRecorder"
         val RELATIVE_PATH = "${Environment.DIRECTORY_MOVIES}/$PUBLIC_DIR_NAME/"
         private const val MIN_VALID_FILE_BYTES = 1_024L
+        private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
+
+        /**
+         * Maps an external-storage document id ("primary:…" or "<volumeId>:…") to a path on
+         * the same volume, so StatFs measures the right filesystem. Null when unresolvable.
+         */
+        internal fun resolveVolumePath(docId: String, externalDirPaths: List<String>, primaryPath: String): String? {
+            val volumeId = docId.substringBefore(':', missingDelimiterValue = "")
+            if (volumeId.isEmpty()) return null
+            if (volumeId.equals("primary", ignoreCase = true)) return primaryPath
+            return externalDirPaths.firstOrNull { path ->
+                path.split('/', '\\').any { it.equals(volumeId, ignoreCase = true) }
+            }
+        }
     }
 }
