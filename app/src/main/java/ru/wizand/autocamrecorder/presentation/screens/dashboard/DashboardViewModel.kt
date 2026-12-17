@@ -24,6 +24,7 @@ data class DashboardUiState(
     val settings: RecordingSettings = RecordingSettings(),
     val elapsedMs: Long = 0L,
     val freeSpaceBytes: Long = 0L,
+    val freeSpaceApproximate: Boolean = false,
 ) {
     val canStart: Boolean get() = recordingState !is RecordingState.Recording
     val isRecording: Boolean get() = recordingState is RecordingState.Recording
@@ -58,11 +59,13 @@ class DashboardViewModel @Inject constructor(
             is RecordingState.Recording -> (now - state.startedAtElapsedMs).coerceAtLeast(0)
             else -> 0L
         }
+        val freeSpace = recordingStorage.freeSpace()
         DashboardUiState(
             recordingState = state,
             settings = settings,
             elapsedMs = elapsed,
-            freeSpaceBytes = recordingStorage.freeSpaceBytes(),
+            freeSpaceBytes = freeSpace.bytes,
+            freeSpaceApproximate = freeSpace.approximate,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState())
 

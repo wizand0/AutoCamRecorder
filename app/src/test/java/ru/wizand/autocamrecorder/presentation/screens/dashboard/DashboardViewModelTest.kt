@@ -41,7 +41,8 @@ class DashboardViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         every { settingsRepository.settings } returns settings
-        every { storage.freeSpaceBytes() } returns 1_000_000_000L
+        io.mockk.coEvery { storage.freeSpace() } returns
+            ru.wizand.autocamrecorder.domain.repository.FreeSpace(1_000_000_000L, approximate = false)
         every { clock.now() } returns 10_000L
     }
 

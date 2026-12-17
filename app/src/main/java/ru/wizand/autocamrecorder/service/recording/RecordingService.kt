@@ -42,6 +42,7 @@ import ru.wizand.autocamrecorder.domain.repository.SegmentTarget
 import ru.wizand.autocamrecorder.domain.usecase.SegmentController
 import ru.wizand.autocamrecorder.domain.usecase.SegmentDecision
 import ru.wizand.autocamrecorder.domain.usecase.SegmentPlan
+import ru.wizand.autocamrecorder.domain.usecase.SpaceWatcher
 import ru.wizand.autocamrecorder.service.notification.RecordingNotificationFactory
 import ru.wizand.autocamrecorder.util.PermissionChecker
 import timber.log.Timber
@@ -60,6 +61,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
     @Inject lateinit var permissionChecker: PermissionChecker
     @Inject lateinit var notificationFactory: RecordingNotificationFactory
     @Inject lateinit var segmentController: SegmentController
+    @Inject lateinit var spaceWatcher: SpaceWatcher
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = lifecycleRegistry
@@ -69,9 +71,11 @@ class RecordingService : android.app.Service(), LifecycleOwner {
     private var sessionLimitJob: Job? = null
     private var segmentJob: Job? = null
     private var wakeLockJob: Job? = null
+    private var spaceWatchJob: Job? = null
 
     private var isRecording = false
     private var stopping = false
+    private var stopReason: String? = null
     private var startedAtElapsed = 0L
     private var startedAtWall = 0L
     private var segmentStartedAtElapsed = 0L
@@ -221,8 +225,11 @@ class RecordingService : android.app.Service(), LifecycleOwner {
                 failSession("Storage unavailable: ${it.message}")
                 return@launch
             }
-            val minFreeBytes = settings.minFreeSpaceMb.toLong() * 1024 * 1024
-            if (storage.freeSpaceBytes() < minFreeBytes) {
+            val freeSpace = storage.freeSpace()
+            if (freeSpace.bytes < 0) {
+                Timber.w("Free space unknown, preflight check skipped")
+            }
+            if (spaceWatcher.shouldStop(freeSpace.bytes, settings.minFreeSpaceMb)) {
                 failSession("Not enough free space")
                 return@launch
             }
@@ -250,6 +257,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
             currentLens = settings.lens
             isRecording = true
             stopping = false
+            stopReason = null
 
             val newSessionId = UUID.randomUUID().toString()
             sessionId = newSessionId
@@ -281,6 +289,24 @@ class RecordingService : android.app.Service(), LifecycleOwner {
                     Timber.i("Session duration limit reached")
                     stopSession()
                 }
+            }
+            spaceWatchJob = scope.launch {
+                spaceWatcher.watch(
+                    minFreeSpaceMb = settings.minFreeSpaceMb,
+                    freeSpace = { withContext(Dispatchers.IO) { storage.freeSpace() } },
+                    onLowSpace = { space ->
+                        Timber.w("Free space %d B below threshold %d MB", space.bytes, settings.minFreeSpaceMb)
+                        runCatching {
+                            errorLog.log(
+                                "RecordingService",
+                                "LOW_SPACE_STOP",
+                                "Free space ${space.bytes} B below threshold ${settings.minFreeSpaceMb} MB",
+                                sessionId = sessionId,
+                            )
+                        }
+                        stopSession("Not enough free space, recording stopped")
+                    },
+                )
             }
 
             stateBus.update(
@@ -432,9 +458,10 @@ class RecordingService : android.app.Service(), LifecycleOwner {
         }.onFailure { Timber.e(it, "Failed to update file record") }
     }
 
-    private fun stopSession() {
+    private fun stopSession(reason: String? = null) {
         if (!isRecording || stopping) return
         stopping = true
+        if (reason != null) stopReason = reason
         sessionLimitJob?.cancel()
         segmentJob?.cancel()
         manager.stop()
@@ -445,10 +472,14 @@ class RecordingService : android.app.Service(), LifecycleOwner {
         cancelJobs()
         releaseWakeLock()
         runCatching { manager.release() }
-        persistSessionEnd(if (success) SessionStatus.COMPLETED else SessionStatus.FAILED, message)
+        val reason = message ?: stopReason
+        persistSessionEnd(if (success) SessionStatus.COMPLETED else SessionStatus.FAILED, reason)
         stateBus.update(
-            if (success) RecordingState.Idle
-            else RecordingState.Error(message ?: "Recording failed"),
+            when {
+                !success -> RecordingState.Error(reason ?: "Recording failed")
+                reason != null -> RecordingState.Error(reason)
+                else -> RecordingState.Idle
+            },
         )
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -481,6 +512,7 @@ class RecordingService : android.app.Service(), LifecycleOwner {
         sessionLimitJob?.cancel()
         segmentJob?.cancel()
         wakeLockJob?.cancel()
+        spaceWatchJob?.cancel()
     }
 
     private fun notifyRecording(sizeBytes: Long) {

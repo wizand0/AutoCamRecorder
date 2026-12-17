@@ -22,7 +22,8 @@ interface RecordingStorage {
     /** Removes leftover pending artifacts (IS_PENDING rows, hidden SAF docs, legacy temp files). */
     suspend fun cleanupPendingSegments(knownUris: Set<String>)
 
-    fun freeSpaceBytes(): Long
+    /** Free space of the volume actually used for recording; [FreeSpace.bytes] < 0 means unknown. */
+    suspend fun freeSpace(): FreeSpace
     suspend fun hasAccess(): Boolean
     suspend fun selectedFolderDisplay(): String?
     suspend fun listExistingSegments(): List<ExistingSegment>
@@ -44,4 +45,10 @@ data class ExistingSegment(
     val uri: Uri,
     val name: String,
     val size: Long,
+)
+
+/** [bytes] < 0 — measurement unavailable; [approximate] — the volume could not be resolved exactly. */
+data class FreeSpace(
+    val bytes: Long,
+    val approximate: Boolean,
 )

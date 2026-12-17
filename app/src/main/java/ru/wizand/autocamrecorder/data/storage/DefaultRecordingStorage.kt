@@ -18,6 +18,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
 import ru.wizand.autocamrecorder.domain.repository.ExistingSegment
+import ru.wizand.autocamrecorder.domain.repository.FreeSpace
 import ru.wizand.autocamrecorder.domain.repository.RecordingStorage
 import ru.wizand.autocamrecorder.domain.repository.SegmentResult
 import ru.wizand.autocamrecorder.domain.repository.SegmentTarget
@@ -191,11 +192,18 @@ class DefaultRecordingStorage @Inject constructor(
         }
     }
 
-    override fun freeSpaceBytes(): Long {
-        val dir = localDirectory
-        val path = if (dir.exists()) dir.path else (context.getExternalFilesDir(null)?.path ?: context.filesDir.path)
-        return runCatching { StatFs(path).availableBytes }.getOrDefault(0L)
+    override suspend fun freeSpace(): FreeSpace {
+        val approximate = selectedTreeUri() != null
+        return FreeSpace(statFsAvailable(defaultVolumePath()), approximate)
     }
+
+    private fun defaultVolumePath(): String {
+        val dir = localDirectory
+        return if (dir.exists()) dir.path else (context.getExternalFilesDir(null)?.path ?: context.filesDir.path)
+    }
+
+    private fun statFsAvailable(path: String): Long =
+        runCatching { StatFs(path).availableBytes }.getOrDefault(-1L)
 
     override suspend fun hasAccess(): Boolean {
         val treeUri = selectedTreeUri()

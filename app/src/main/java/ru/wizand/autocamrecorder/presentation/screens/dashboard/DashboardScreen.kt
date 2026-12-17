@@ -353,7 +353,11 @@ private fun InfoCards(
         InfoCard(
             icon = AppIcons.Storage,
             label = stringResource(R.string.dash_free_space),
-            value = Formatters.bytes(uiState.freeSpaceBytes),
+            value = when {
+                uiState.freeSpaceBytes < 0 -> "—"
+                uiState.freeSpaceApproximate -> "≈ ${Formatters.bytes(uiState.freeSpaceBytes)}"
+                else -> Formatters.bytes(uiState.freeSpaceBytes)
+            },
             modifier = Modifier.weight(1f),
             compact = true,
         )
