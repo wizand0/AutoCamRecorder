@@ -304,6 +304,8 @@ class RecordingService : android.app.Service(), LifecycleOwner {
                                 sessionId = sessionId,
                             )
                         }
+                        runCatching { notificationFactory.notifyLowSpaceStopped(space.bytes) }
+                            .onFailure { Timber.w(it, "Low space notification failed") }
                         stopSession("Not enough free space, recording stopped")
                     },
                 )

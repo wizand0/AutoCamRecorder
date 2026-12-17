@@ -16,6 +16,9 @@
     <string name="notification_schedule_skipped_text">%1$s пропущено: уже идёт другая запись</string>
     <string name="notification_schedule_permissions_title">Нужны разрешения</string>
     <string name="notification_schedule_permissions_text">%1$s не может стартовать: выдайте разрешения камеры/микрофона</string>
+    <string name="notification_channel_alerts">Оповещения о записи</string>
+    <string name="notification_low_space_title">Запись остановлена: мало места</string>
+    <string name="notification_low_space_text">Свободное место упало ниже порога (осталось %1$s). Записанные видео сохранены.</string>
 
     <!-- Schedule UI -->
     <string name="schedule_add">Добавить расписание</string>

@@ -16,6 +16,9 @@
     <string name="notification_schedule_skipped_text">%1$s skipped: another recording is active</string>
     <string name="notification_schedule_permissions_title">Permissions needed</string>
     <string name="notification_schedule_permissions_text">%1$s cannot start: grant camera/microphone permissions</string>
+    <string name="notification_channel_alerts">Recording alerts</string>
+    <string name="notification_low_space_title">Recording stopped: low storage space</string>
+    <string name="notification_low_space_text">Free space fell below the limit (%1$s left). Saved videos are intact.</string>
 
     <!-- Schedule UI -->
     <string name="schedule_add">Add schedule</string>
